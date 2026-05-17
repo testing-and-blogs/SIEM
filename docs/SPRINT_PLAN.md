@@ -1,0 +1,121 @@
+# Sprint Plan
+
+## Tracking Rules
+
+- Sprint duration: 2 weeks by default.
+- Status values: `Not Started`, `In Progress`, `Blocked`, `Done`.
+- Tracking lives in Markdown first and can later migrate to Jira, Linear, or another tool.
+
+## Sprint Overview
+
+| Sprint | Goal | Status |
+| --- | --- | --- |
+| Sprint 0 | Documentation completion | In Progress |
+| Sprint 1 | Docker foundation | Not Started |
+| Sprint 2 | Identity and SSO foundation | Not Started |
+| Sprint 3 | Management API core | Not Started |
+| Sprint 4 | Application and RBAC APIs | Not Started |
+| Sprint 5 | Management UI core | Not Started |
+| Sprint 6 | Grafana provisioning | Not Started |
+| Sprint 7 | Loki, Prometheus, and Alloy provisioning | Not Started |
+| Sprint 8 | Wazuh SIEM integration | Not Started |
+| Sprint 9 | Backup and restore | Not Started |
+| Sprint 10 | Production hardening | Not Started |
+| Sprint 11 | End-to-end release candidate | Not Started |
+
+## Sprint 0: Documentation Completion
+
+- Scope: API spec, data model, provisioning design, configuration, test strategy, threat model, release plan, ADRs, and sprint plan.
+- Deliverables: complete docs and README index updates.
+- Dependencies: initial documentation foundation.
+- Acceptance: all docs exist, README is updated, and changes are committed.
+- Status: In Progress
+
+## Sprint 1: Docker Foundation
+
+- Scope: Compose profiles, Nginx base routing, networks, volumes, environment loading, health checks, validation scripts.
+- Deliverables: runnable core Docker structure.
+- Dependencies: Sprint 0.
+- Acceptance: core services can be started and inspected through Docker Compose.
+- Status: Not Started
+
+## Sprint 2: Identity And SSO Foundation
+
+- Scope: Keycloak realm, clients, groups, roles, SSO flows for Portal and Grafana.
+- Deliverables: importable Keycloak config.
+- Dependencies: Sprint 1.
+- Acceptance: Keycloak starts with expected realm, clients, roles, and groups.
+- Status: Not Started
+
+## Sprint 3: Management API Core
+
+- Scope: FastAPI app, DB connection, migrations, health endpoint, auth middleware, base models, audit framework.
+- Deliverables: protected API skeleton with migrations.
+- Dependencies: Sprint 2.
+- Acceptance: API starts, migrations run, health works, protected routes require auth.
+- Status: Not Started
+
+## Sprint 4: Application And RBAC APIs
+
+- Scope: application, environment, role binding, log source, metric target, runtime setting, and audit APIs.
+- Deliverables: CRUD APIs and tests.
+- Dependencies: Sprint 3.
+- Acceptance: core workflows are tested and audit events are recorded.
+- Status: Not Started
+
+## Sprint 5: Management UI Core
+
+- Scope: Next.js/React shell, login, navigation, application list/detail, environment management, settings, audit views.
+- Deliverables: usable admin portal shell.
+- Dependencies: Sprint 4.
+- Acceptance: UI manages core records through the API.
+- Status: Not Started
+
+## Sprint 6: Grafana Provisioning
+
+- Scope: Grafana teams, folders, permissions, datasources, starter dashboards.
+- Deliverables: idempotent Grafana provisioning worker.
+- Dependencies: Sprint 4.
+- Acceptance: application/environment creation provisions Grafana assets.
+- Status: Not Started
+
+## Sprint 7: Loki, Prometheus, And Alloy Provisioning
+
+- Scope: generated collector configs, metric discovery, validation, reload workflows.
+- Deliverables: dynamic logs and metrics onboarding.
+- Dependencies: Sprint 6.
+- Acceptance: log and metric sources can be configured and verified.
+- Status: Not Started
+
+## Sprint 8: Wazuh SIEM Integration
+
+- Scope: Wazuh profile, SSO config, RBAC mapping, agent onboarding docs/scripts, SIEM validation.
+- Deliverables: integrated SIEM deployment path.
+- Dependencies: Sprint 2.
+- Acceptance: Wazuh dashboard is reachable, roles are mapped, and agent onboarding is documented.
+- Status: Not Started
+
+## Sprint 9: Backup And Restore
+
+- Scope: DB dumps, volume backup, config backup, encryption, restore scripts, restore validation.
+- Deliverables: backup and restore automation.
+- Dependencies: Sprint 7 and Sprint 8.
+- Acceptance: backup and restore workflow is tested in a clean environment.
+- Status: Not Started
+
+## Sprint 10: Production Hardening
+
+- Scope: TLS/access modes, host hardening checklist, resource limits, retention, stack monitoring, readiness checks.
+- Deliverables: production readiness package.
+- Dependencies: Sprint 9.
+- Acceptance: readiness checklist passes for single-host deployment.
+- Status: Not Started
+
+## Sprint 11: End-To-End Release Candidate
+
+- Scope: SSO, RBAC, app onboarding, provisioning, logs, metrics, SIEM, backup/restore, restart persistence.
+- Deliverables: release candidate.
+- Dependencies: Sprint 10.
+- Acceptance: release candidate is documented, tagged, and ready for controlled deployment.
+- Status: Not Started
+

@@ -424,6 +424,69 @@ def _build_release_candidate_payload(
         )
         or 0
     )
+    target_systems = ["grafana", "observability", "wazuh", "backup", "hardening", "release"]
+    candidate_tasks = (
+        db.execute(
+            select(ProvisioningTask)
+            .where(ProvisioningTask.target_system.in_(target_systems))
+            .order_by(ProvisioningTask.updated_at.desc(), ProvisioningTask.created_at.desc())
+            .limit(500)
+        )
+        .scalars()
+        .all()
+    )
+    status_snapshot: dict[str, dict[str, Any]] = {}
+    for target in target_systems:
+        matched_tasks: list[ProvisioningTask] = []
+        for task in candidate_tasks:
+            if task.target_system != target:
+                continue
+            task_payload = task.payload or {}
+            if (
+                str(task_payload.get("application_id")) == str(application.id)
+                and str(task_payload.get("environment_id")) == str(environment.id)
+            ):
+                matched_tasks.append(task)
+        if not matched_tasks:
+            status_snapshot[target] = {
+                "status": "missing",
+                "task_id": None,
+                "updated_at": None,
+                "last_error": None,
+                "succeeded_count": 0,
+                "failed_count": 0,
+                "pending_count": 0,
+                "running_count": 0,
+            }
+            continue
+        succeeded_count = sum(1 for task in matched_tasks if task.status == "succeeded")
+        failed_count = sum(1 for task in matched_tasks if task.status == "failed")
+        pending_count = sum(1 for task in matched_tasks if task.status == "pending")
+        running_count = sum(1 for task in matched_tasks if task.status == "running")
+        newest_task = matched_tasks[0]
+        if failed_count > 0 and succeeded_count == 0:
+            status = "failed"
+        elif succeeded_count > 0 and failed_count > 0:
+            status = "degraded"
+        elif succeeded_count > 0 and (pending_count > 0 or running_count > 0):
+            status = "succeeded_with_pending"
+        elif succeeded_count > 0:
+            status = "succeeded"
+        elif running_count > 0:
+            status = "running"
+        else:
+            status = "pending"
+
+        status_snapshot[target] = {
+            "status": status,
+            "task_id": str(newest_task.id),
+            "updated_at": newest_task.updated_at.isoformat() if newest_task.updated_at else None,
+            "last_error": newest_task.last_error,
+            "succeeded_count": succeeded_count,
+            "failed_count": failed_count,
+            "pending_count": pending_count,
+            "running_count": running_count,
+        }
     return {
         "application_id": str(application.id),
         "environment_id": str(environment.id),
@@ -433,6 +496,7 @@ def _build_release_candidate_payload(
         "role_bindings_count": role_bindings_count,
         "log_sources_count": log_sources_count,
         "metric_targets_count": metric_targets_count,
+        "provisioning_status_snapshot": status_snapshot,
         "runtime_settings": _runtime_settings_map(db),
     }
 

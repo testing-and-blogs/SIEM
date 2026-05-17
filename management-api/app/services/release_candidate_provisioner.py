@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from typing import Any
 
 
@@ -56,15 +57,102 @@ class ReleaseCandidateProvisioner:
             ],
         }
 
+    def _evaluate_gate(self, *, plan: dict[str, Any], payload: dict[str, Any]) -> dict[str, Any]:
+        gate_profile = str(plan.get("gate_profile", "strict"))
+        status_snapshot = dict(payload.get("provisioning_status_snapshot", {}))
+        required_targets = ["grafana", "observability", "wazuh", "backup", "hardening"]
+
+        blocking_reasons: list[str] = []
+        for target in required_targets:
+            target_data = dict(status_snapshot.get(target, {}))
+            target_status = str(target_data.get("status", "missing"))
+            succeeded_count = int(target_data.get("succeeded_count", 0))
+            failed_count = int(target_data.get("failed_count", 0))
+            if succeeded_count < 1:
+                blocking_reasons.append(f"{target} has no succeeded provisioning task")
+            if failed_count > 0:
+                blocking_reasons.append(f"{target} has {failed_count} failed provisioning task(s)")
+            if target_status == "missing":
+                blocking_reasons.append(f"{target} has no provisioning history in scope")
+
+        decision = "pass"
+        if gate_profile == "strict" and blocking_reasons:
+            decision = "fail"
+
+        return {
+            "profile": gate_profile,
+            "required_targets": required_targets,
+            "blocking_reasons": blocking_reasons,
+            "decision": decision,
+        }
+
+    def _build_artifacts(self, *, plan: dict[str, Any], gate: dict[str, Any], payload: dict[str, Any]) -> dict[str, str]:
+        scope = dict(plan.get("scope", {}))
+        status_snapshot = dict(payload.get("provisioning_status_snapshot", {}))
+        checklist_lines = [
+            f"# Release Candidate Checklist - {scope.get('release_tag', 'v0.11-rc1')}",
+            "",
+            f"- Application: {scope.get('application', '')}",
+            f"- Environment: {scope.get('environment', '')}",
+            f"- Gate profile: {gate.get('profile', 'strict')}",
+            f"- Gate decision: {gate.get('decision', 'fail')}",
+            "",
+            "## Required Target Status",
+        ]
+        for target in gate.get("required_targets", []):
+            target_data = dict(status_snapshot.get(target, {}))
+            target_status = target_data.get("status", "missing")
+            succeeded_count = int(target_data.get("succeeded_count", 0))
+            failed_count = int(target_data.get("failed_count", 0))
+            mark = "x" if succeeded_count > 0 and failed_count == 0 else " "
+            checklist_lines.append(
+                f"- [{mark}] {target}: {target_status} "
+                f"(succeeded={succeeded_count}, failed={failed_count})"
+            )
+
+        checklist_lines.append("")
+        checklist_lines.append("## Blocking Reasons")
+        reasons = gate.get("blocking_reasons", [])
+        if reasons:
+            checklist_lines.extend([f"- {reason}" for reason in reasons])
+        else:
+            checklist_lines.append("- none")
+
+        summary_json = json.dumps(
+            {
+                "scope": scope,
+                "gate": gate,
+                "inventory": plan.get("inventory", {}),
+                "provisioning_status_snapshot": status_snapshot,
+            },
+            indent=2,
+            sort_keys=True,
+        )
+        validation_lines = [
+            f"release_tag={scope.get('release_tag', 'v0.11-rc1')}",
+            f"gate_profile={gate.get('profile', 'strict')}",
+            f"gate_decision={gate.get('decision', 'fail')}",
+            f"blocking_reasons_count={len(reasons)}",
+        ]
+        return {
+            "release-candidate-checklist.md": "\n".join(checklist_lines).strip() + "\n",
+            "provisioning-task-summary.json": summary_json + "\n",
+            "smoke-validation-output.txt": "\n".join(validation_lines) + "\n",
+        }
+
     def run(self, payload: dict[str, Any]) -> dict[str, Any]:
         dry_run = bool(payload.get("dry_run", True))
         plan = self.build_plan(payload)
+        gate = self._evaluate_gate(plan=plan, payload=payload)
+        artifacts = self._build_artifacts(plan=plan, gate=gate, payload=payload)
         return {
-            "mode": "dry_run" if dry_run else "apply_stub",
+            "mode": "dry_run" if dry_run else "apply",
             "plan": plan,
+            "release_gate": gate,
+            "artifacts": artifacts,
             "message": (
                 "Release candidate plan generated only"
                 if dry_run
-                else "Release candidate apply stub executed; full e2e orchestration pending"
+                else "Release candidate apply flow executed with gate evaluation and artifact generation"
             ),
         }

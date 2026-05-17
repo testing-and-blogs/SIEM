@@ -185,7 +185,7 @@ def main() -> None:
             "task_type": "release_candidate_sync",
             "application_id": application_id,
             "environment_id": environment_id,
-            "dry_run": True,
+            "dry_run": False,
             "execute_now": True,
         },
     )
@@ -193,6 +193,21 @@ def main() -> None:
     release_task = run_release_provisioning.json().get("task", {})
     if release_task.get("status") != "succeeded":
         fail(f"Expected release provisioning succeeded, found {release_task.get('status')}")
+    release_result = (release_task.get("payload") or {}).get("result", {})
+    release_gate = release_result.get("release_gate", {})
+    if release_gate.get("decision") != "pass":
+        fail(
+            "Expected release gate pass, found "
+            f"{release_gate.get('decision')}, reasons={release_gate.get('blocking_reasons')}"
+        )
+    artifacts = release_result.get("artifacts", {})
+    expected_artifacts = {
+        "release-candidate-checklist.md",
+        "provisioning-task-summary.json",
+        "smoke-validation-output.txt",
+    }
+    if not expected_artifacts.issubset(set(artifacts.keys())):
+        fail("Expected release artifacts were not generated")
 
     update_app = client.patch(f"/api/applications/{application_id}", json={"name": "HRMS Platform"})
     expect_status(update_app, 200, "update application")

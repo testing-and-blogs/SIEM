@@ -5,6 +5,8 @@
 - Sprint duration: 2 weeks by default.
 - Status values: `Not Started`, `In Progress`, `Blocked`, `Done`.
 - Tracking lives in Markdown first and can later migrate to Jira, Linear, or another tool.
+- Update cadence: refresh this file after each meaningful implementation commit.
+- Keep `Current step` and `Next execution step` synchronized with actual repository state.
 
 ## Sprint Overview
 
@@ -22,6 +24,47 @@
 | Sprint 9 | Backup and restore | In Progress |
 | Sprint 10 | Production hardening | In Progress |
 | Sprint 11 | End-to-end release candidate | In Progress |
+
+## Active Completion Checklist (Living)
+
+Last updated: 2026-05-17
+
+### Sprint 6 Remaining Steps
+
+- [ ] Replace Grafana dry-run stub with real Grafana API apply/reconcile flow.
+- [ ] Add idempotent reconciliation for teams, folders, permissions, and dashboard seeds.
+- [ ] Add failure categorization and retry-safe error handling for Grafana calls.
+
+### Sprint 7 Remaining Steps
+
+- [ ] Write generated Alloy config to managed generated paths.
+- [ ] Write generated Prometheus `file_sd` targets to managed generated paths.
+- [ ] Add syntax validation and controlled reload flow for Alloy and Prometheus.
+
+### Sprint 8 Remaining Steps
+
+- [ ] Implement real Wazuh SSO/RBAC apply flow beyond planning stubs.
+- [ ] Add app/environment role-to-Wazuh-role reconciliation with drift handling.
+- [ ] Add agent onboarding script/profile generation and validation hooks.
+
+### Sprint 9 Remaining Steps
+
+- [ ] Implement real backup archive and encryption execution flow.
+- [ ] Implement restore execution flow (DB, volumes, generated configs) in correct order.
+- [ ] Add restore validation automation and evidence output.
+
+### Sprint 10 Remaining Steps
+
+- [ ] Implement enforceable TLS/access-mode hardening apply logic.
+- [ ] Implement resource profile enforcement and readiness-gate checks.
+- [ ] Implement operational hardening report with pass/fail outputs per control.
+
+### Sprint 11 Remaining Steps
+
+- [x] Implement release-candidate apply orchestration across all provisioning domains.
+- [x] Generate release artifacts (`release-candidate-checklist`, provisioning summary, validation output).
+- [x] Implement final release gate decision (`pass`/`fail`) with blocking reasons.
+- [ ] Run end-to-end release validation in a clean environment and record results.
 
 ## Sprint 0: Documentation Completion
 
@@ -240,3 +283,14 @@ Current step:
   - gate profile and exit criteria
 - Environment creation now enqueues release candidate sync provisioning tasks.
 - Extended smoke checks to execute and validate release candidate provisioning flow.
+- Started release apply-flow orchestration implementation:
+  - aggregate latest provisioning status per target system for gate inputs
+  - generate release artifact payload outputs in task result
+  - evaluate release gate with pass/fail and blocking reasons
+- Release gate evaluation now uses aggregated per-target task counts (succeeded/failed/pending/running).
+
+Next execution step:
+
+- Persist release artifacts to a managed output location and add retention/cleanup strategy.
+- Expand release gate checks from provisioning status to end-to-end service checks (SSO, RBAC, data-path, restore validation).
+- Run full clean-environment RC validation and record results in release evidence artifacts.

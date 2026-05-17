@@ -90,12 +90,33 @@ services:
       retries: 10
 
   management-api:
-    image: nginxdemos/hello:plain-text
+    build:
+      context: ../management-api
+      dockerfile: Dockerfile
     profiles: ["core"]
+    environment:
+      ENVIRONMENT: ${ENVIRONMENT}
+      TZ: ${TZ}
+      MANAGEMENT_DATABASE_URL: ${MANAGEMENT_DATABASE_URL}
+      KEYCLOAK_URL: http://keycloak:8080
+      KEYCLOAK_REALM: ${KEYCLOAK_REALM}
+      KEYCLOAK_AUDIENCE: ${MANAGEMENT_API_CLIENT_ID}
+      AUTH_ENABLED: true
+    depends_on:
+      management-postgres:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    ports:
+      - "${MANAGEMENT_API_PORT:-8080}:8080"
     networks: [internal]
     restart: unless-stopped
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost || exit 1"]
+      test:
+        [
+          "CMD-SHELL",
+          "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8080/api/health')\" || exit 1",
+        ]
       interval: 30s
       timeout: 5s
       retries: 5

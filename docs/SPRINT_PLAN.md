@@ -12,8 +12,8 @@
 | --- | --- | --- |
 | Sprint 0 | Documentation completion | Done |
 | Sprint 1 | Docker foundation | Done |
-| Sprint 2 | Identity and SSO foundation | In Progress |
-| Sprint 3 | Management API core | Not Started |
+| Sprint 2 | Identity and SSO foundation | Done |
+| Sprint 3 | Management API core | In Progress |
 | Sprint 4 | Application and RBAC APIs | Not Started |
 | Sprint 5 | Management UI core | Not Started |
 | Sprint 6 | Grafana provisioning | Not Started |
@@ -52,13 +52,13 @@ Completed in repository:
 - Deliverables: importable Keycloak config.
 - Dependencies: Sprint 1.
 - Acceptance: Keycloak starts with expected realm, clients, roles, and groups.
-- Status: In Progress
+- Status: Done
 
-Current step:
+Completed in repository:
 
 - Add importable Keycloak realm with platform roles, group hierarchy, and baseline OIDC clients.
 - Wire Keycloak startup import in Compose.
-- Add runtime verification once Docker daemon is available.
+- Baseline OIDC wiring for Grafana.
 
 ## Sprint 3: Management API Core
 
@@ -66,7 +66,11 @@ Current step:
 - Deliverables: protected API skeleton with migrations.
 - Dependencies: Sprint 2.
 - Acceptance: API starts, migrations run, health works, protected routes require auth.
-- Status: Not Started
+- Status: In Progress
+
+Current step:
+
+- FastAPI service scaffold with auth middleware, health/ready endpoints, SQLAlchemy models, and Alembic migration baseline.
 
 ## Sprint 4: Application And RBAC APIs
 

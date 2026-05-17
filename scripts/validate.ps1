@@ -23,4 +23,10 @@ Invoke-External -Label "Validating nginx config..." -Command "docker run --rm -v
 Write-Host "Validating Keycloak realm JSON..."
 Get-Content -Raw "${PWD}/keycloak/realm/siem-platform-realm.json" | ConvertFrom-Json | Out-Null
 
+if (Get-Command python -ErrorAction SilentlyContinue) {
+  Invoke-External -Label "Validating management-api Python syntax..." -Command "python -m compileall management-api/app | Out-Null"
+} else {
+  Write-Host "Skipping management-api syntax check: python not available in PATH."
+}
+
 Write-Host "Validation successful."

@@ -1,6 +1,6 @@
 # Centralized Monitoring and SIEM Platform
 
-This repository is the documentation-first foundation for a production-ready centralized monitoring and SIEM platform. It defines the architecture, operations model, security controls, RBAC approach, deployment model, and development roadmap before service implementation begins.
+This repository started as a documentation-first foundation for a production-ready centralized monitoring and SIEM platform. It now includes initial implementation for Docker platform bootstrap, identity bootstrap, and Management API core scaffolding.
 
 The target platform provides centralized application logs, infrastructure metrics, security monitoring, dynamic application onboarding, SSO, role-based access, backup and restore, and operational runbooks.
 
@@ -8,8 +8,8 @@ The target platform provides centralized application logs, infrastructure metric
 
 - Nginx provides the external gateway and access-mode enforcement.
 - Keycloak provides SSO, users, groups, and role mapping.
-- A future FastAPI management backend owns application onboarding, provisioning workflows, runtime settings, and audit logs.
-- A future Next.js/React UI provides the admin portal.
+- A FastAPI management backend scaffold now exists for onboarding, provisioning workflows, runtime settings, and audit logs.
+- A future Next.js/React UI will provide the admin portal.
 - Grafana, Loki, Prometheus, Alloy, Node Exporter, and cAdvisor provide logs, metrics, dashboards, and collector workflows.
 - Wazuh provides SIEM, endpoint monitoring, alerts, and security investigation workflows.
 - PostgreSQL supports local Docker and external managed database modes for Management and Keycloak data.
@@ -17,18 +17,22 @@ The target platform provides centralized application logs, infrastructure metric
 ## Repository Guide
 
 - `docs/` contains the full architecture, deployment, security, operations, and roadmap documentation.
-- `compose/` will contain Docker Compose files and profiles.
-- `nginx/` will contain reverse proxy templates and access-mode configs.
-- `keycloak/` will contain realm, client, role, and group mapping assets.
-- `management-api/` will contain the FastAPI backend.
+- `compose/` contains Docker Compose files and profiles.
+- `nginx/` contains reverse proxy templates and access-mode configs.
+- `keycloak/` contains realm, client, role, and group mapping assets.
+- `management-api/` contains the FastAPI backend scaffold.
 - `management-ui/` will contain the Next.js/React frontend.
-- `grafana/`, `loki/`, `prometheus/`, `alloy/`, and `wazuh/` will contain service configuration.
-- `scripts/` will contain deployment, validation, backup, restore, and config-generation automation.
+- `grafana/`, `loki/`, `prometheus/`, `alloy/`, and `wazuh/` contain service configuration baselines.
+- `scripts/` contains deployment, validation, and healthcheck automation (backup/restore scripting planned).
 - `logs/` and `backups/` are local runtime areas and are ignored by Git except placeholders.
 
 ## Current Stage
 
-This stage is documentation and repository foundation only. No application services are implemented yet. Development should start only after the documentation is reviewed and accepted.
+Current stage is active implementation:
+
+- Sprint 1 (Docker foundation): completed baseline.
+- Sprint 2 (identity and SSO foundation): completed baseline.
+- Sprint 3 (management API core): in progress.
 
 ## Phase 2 Bootstrap (Now Added)
 
@@ -44,10 +48,10 @@ Initial Docker foundation scaffolding is now present:
 Use:
 
 ```powershell
-pwsh ./scripts/validate.ps1
-pwsh ./scripts/up.ps1 -Profiles core
-pwsh ./scripts/up.ps1 -Profiles core,observability
-pwsh ./scripts/healthcheck.ps1
+powershell -ExecutionPolicy Bypass -File .\scripts\validate.ps1
+powershell -ExecutionPolicy Bypass -File .\scripts\up.ps1 -Profiles core
+powershell -ExecutionPolicy Bypass -File .\scripts\up.ps1 -Profiles core,observability
+powershell -ExecutionPolicy Bypass -File .\scripts\healthcheck.ps1
 ```
 
 ## Sprint 2 Identity Foundation (Now Added)
@@ -55,6 +59,12 @@ pwsh ./scripts/healthcheck.ps1
 - Importable Keycloak realm baseline at `keycloak/realm/siem-platform-realm.json`
 - Core platform roles, baseline group hierarchy, and OIDC clients for Management UI/API, Grafana, and Wazuh
 - Compose wiring to auto-import realm on Keycloak startup
+
+## Sprint 3 Management API Core (In Progress)
+
+- FastAPI scaffold with `/api/health`, `/api/ready`, and `/api/me`
+- JWT auth middleware using Keycloak JWKS
+- SQLAlchemy core models and Alembic migration baseline
 
 ## Documentation Index
 

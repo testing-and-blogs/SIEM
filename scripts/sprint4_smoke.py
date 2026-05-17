@@ -130,6 +130,22 @@ def main() -> None:
     if observability_task.get("status") != "succeeded":
         fail(f"Expected observability provisioning succeeded, found {observability_task.get('status')}")
 
+    run_wazuh_provisioning = client.post(
+        "/api/provisioning/run",
+        json={
+            "target_system": "wazuh",
+            "task_type": "wazuh_sync",
+            "application_id": application_id,
+            "environment_id": environment_id,
+            "dry_run": True,
+            "execute_now": True,
+        },
+    )
+    expect_status(run_wazuh_provisioning, 202, "run wazuh provisioning")
+    wazuh_task = run_wazuh_provisioning.json().get("task", {})
+    if wazuh_task.get("status") != "succeeded":
+        fail(f"Expected wazuh provisioning succeeded, found {wazuh_task.get('status')}")
+
     update_app = client.patch(f"/api/applications/{application_id}", json={"name": "HRMS Platform"})
     expect_status(update_app, 200, "update application")
 
@@ -169,8 +185,8 @@ def main() -> None:
 
     list_provisioning = client.get("/api/provisioning/tasks")
     expect_status(list_provisioning, 200, "list provisioning tasks")
-    if list_provisioning.json().get("total", 0) < 2:
-        fail("Expected at least two provisioning tasks")
+    if list_provisioning.json().get("total", 0) < 3:
+        fail("Expected at least three provisioning tasks")
 
     list_log_sources = client.get("/api/log-sources")
     expect_status(list_log_sources, 200, "list log sources")
@@ -206,7 +222,7 @@ def main() -> None:
     if event_count < 16:
         fail(f"Expected at least 16 audit events, found {event_count}")
 
-    print("[PASS] Sprint 4/6/7 smoke checks succeeded")
+    print("[PASS] Sprint 4/6/7/8 smoke checks succeeded")
 
 
 if __name__ == "__main__":

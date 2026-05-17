@@ -18,7 +18,7 @@
 | Sprint 5 | Management UI core | Done |
 | Sprint 6 | Grafana provisioning | In Progress |
 | Sprint 7 | Loki, Prometheus, and Alloy provisioning | In Progress |
-| Sprint 8 | Wazuh SIEM integration | Not Started |
+| Sprint 8 | Wazuh SIEM integration | In Progress |
 | Sprint 9 | Backup and restore | Not Started |
 | Sprint 10 | Production hardening | Not Started |
 | Sprint 11 | End-to-end release candidate | Not Started |
@@ -165,7 +165,20 @@ Current step:
 - Deliverables: integrated SIEM deployment path.
 - Dependencies: Sprint 2.
 - Acceptance: Wazuh dashboard is reachable, roles are mapped, and agent onboarding is documented.
-- Status: Not Started
+- Status: In Progress
+
+Current step:
+
+- Added Wazuh provisioning target support:
+  - `target_system=wazuh`
+  - `task_type=wazuh_sync`
+- Added Wazuh provisioner worker stub with deterministic generation for:
+  - Keycloak SSO expectation metadata
+  - Wazuh RBAC mapping plan from scoped role bindings
+  - Agent onboarding profile/group scaffold
+- Environment creation now enqueues Wazuh sync provisioning tasks.
+- Role binding create/update/delete now enqueues Wazuh sync tasks for scoped app/environment mappings.
+- Extended smoke checks to execute and validate Wazuh provisioning flow.
 
 ## Sprint 9: Backup And Restore
 

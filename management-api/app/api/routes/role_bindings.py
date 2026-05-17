@@ -14,8 +14,25 @@ from app.db.session import get_db
 from app.models.role_binding import RoleBinding
 from app.schemas.role_binding import RoleBindingCreate, RoleBindingOut, RoleBindingUpdate
 from app.services.audit import record_audit_event
+from app.services.provisioning import enqueue_wazuh_sync_for_environment
 
 router = APIRouter(tags=["role-bindings"])
+
+
+def _enqueue_wazuh_note(db: Session, role_binding: RoleBinding) -> str:
+    if role_binding.application_id is None or role_binding.environment_id is None:
+        return "wazuh task skipped: binding has no application/environment scope"
+    try:
+        task, created = enqueue_wazuh_sync_for_environment(
+            db,
+            application_id=role_binding.application_id,
+            environment_id=role_binding.environment_id,
+            dry_run=True,
+            force=False,
+        )
+        return f"wazuh task {task.id} created" if created else f"wazuh task {task.id} reused"
+    except Exception as exc:
+        return f"wazuh task enqueue failed: {exc}"
 
 
 @router.get("/api/role-bindings")
@@ -59,6 +76,8 @@ def create_role_binding(
         db.rollback()
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Unable to create role binding") from exc
 
+    provisioning_note = _enqueue_wazuh_note(db, role_binding)
+
     record_audit_event(
         db,
         actor=get_actor(principal),
@@ -66,6 +85,7 @@ def create_role_binding(
         resource_type="role_binding",
         resource_id=str(role_binding.id),
         after=jsonable_encoder(RoleBindingOut.model_validate(role_binding)),
+        message=provisioning_note,
     )
     db.commit()
     db.refresh(role_binding)
@@ -111,6 +131,8 @@ def update_role_binding(
         db.rollback()
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Unable to update role binding") from exc
 
+    provisioning_note = _enqueue_wazuh_note(db, role_binding)
+
     record_audit_event(
         db,
         actor=get_actor(principal),
@@ -119,6 +141,7 @@ def update_role_binding(
         resource_id=str(role_binding.id),
         before=before,
         after=jsonable_encoder(RoleBindingOut.model_validate(role_binding)),
+        message=provisioning_note,
     )
     db.commit()
     db.refresh(role_binding)
@@ -136,6 +159,7 @@ def delete_role_binding(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Role binding not found")
 
     before = jsonable_encoder(RoleBindingOut.model_validate(role_binding))
+    provisioning_note = _enqueue_wazuh_note(db, role_binding)
     resource_id = str(role_binding.id)
     db.delete(role_binding)
     record_audit_event(
@@ -145,6 +169,7 @@ def delete_role_binding(
         resource_type="role_binding",
         resource_id=resource_id,
         before=before,
+        message=provisioning_note,
     )
     db.commit()
     return None

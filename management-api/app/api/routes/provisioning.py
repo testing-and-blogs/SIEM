@@ -16,6 +16,7 @@ from app.services.audit import record_audit_event
 from app.services.provisioning import (
     enqueue_observability_sync_for_environment,
     enqueue_task,
+    enqueue_wazuh_sync_for_environment,
     execute_task,
 )
 
@@ -76,7 +77,12 @@ def run_provisioning(
         application_id=payload.application_id,
         environment_id=payload.environment_id,
     )
-    expected_task_type = "observability_sync" if payload.target_system == "observability" else "grafana_sync"
+    task_type_map = {
+        "grafana": "grafana_sync",
+        "observability": "observability_sync",
+        "wazuh": "wazuh_sync",
+    }
+    expected_task_type = task_type_map[payload.target_system]
     if payload.task_type != expected_task_type:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -85,6 +91,14 @@ def run_provisioning(
 
     if payload.target_system == "observability":
         task, created = enqueue_observability_sync_for_environment(
+            db,
+            application_id=payload.application_id,
+            environment_id=payload.environment_id,
+            dry_run=payload.dry_run,
+            force=payload.force,
+        )
+    elif payload.target_system == "wazuh":
+        task, created = enqueue_wazuh_sync_for_environment(
             db,
             application_id=payload.application_id,
             environment_id=payload.environment_id,

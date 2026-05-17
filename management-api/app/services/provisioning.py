@@ -13,12 +13,15 @@ from app.models.environment import Environment
 from app.models.log_source import LogSource
 from app.models.metric_target import MetricTarget
 from app.models.provisioning_task import ProvisioningTask
+from app.models.role_binding import RoleBinding
 from app.models.runtime_setting import RuntimeSetting
 from app.services.grafana_provisioner import GrafanaProvisioner
 from app.services.observability_provisioner import ObservabilityProvisioner
+from app.services.wazuh_provisioner import WazuhProvisioner
 
 _ACTIVE_STATUSES = {"pending", "running", "succeeded"}
 _OBSERVABILITY_RUNTIME_KEYS = {"loki_retention", "prometheus_retention"}
+_WAZUH_RUNTIME_KEYS = {"wazuh_index_retention"}
 
 
 def _canonical_json(payload: dict[str, Any]) -> str:
@@ -85,6 +88,8 @@ def execute_task(db: Session, task: ProvisioningTask) -> ProvisioningTask:
             result = GrafanaProvisioner().run(task.payload or {})
         elif task.target_system == "observability":
             result = ObservabilityProvisioner().run(task.payload or {})
+        elif task.target_system == "wazuh":
+            result = WazuhProvisioner().run(task.payload or {})
         else:
             raise ValueError(f"Unsupported target_system={task.target_system}")
 
@@ -102,7 +107,9 @@ def execute_task(db: Session, task: ProvisioningTask) -> ProvisioningTask:
 
 def _runtime_settings_map(db: Session) -> dict[str, Any]:
     items = (
-        db.execute(select(RuntimeSetting).where(RuntimeSetting.key.in_(list(_OBSERVABILITY_RUNTIME_KEYS))))
+        db.execute(
+            select(RuntimeSetting).where(RuntimeSetting.key.in_(list(_OBSERVABILITY_RUNTIME_KEYS | _WAZUH_RUNTIME_KEYS)))
+        )
         .scalars()
         .all()
     )
@@ -224,6 +231,72 @@ def enqueue_observability_sync_for_environment(
         db,
         task_type="observability_sync",
         target_system="observability",
+        payload=payload,
+        force=force,
+    )
+
+
+def _build_wazuh_payload(
+    db: Session,
+    *,
+    application: Application,
+    environment: Environment,
+    dry_run: bool,
+) -> dict[str, Any]:
+    role_bindings = (
+        db.execute(
+            select(RoleBinding)
+            .where(
+                RoleBinding.application_id == application.id,
+                RoleBinding.environment_id == environment.id,
+            )
+            .order_by(RoleBinding.role.asc(), RoleBinding.principal_ref.asc(), RoleBinding.created_at.asc())
+        )
+        .scalars()
+        .all()
+    )
+    return {
+        "application_id": str(application.id),
+        "environment_id": str(environment.id),
+        "application_slug": application.slug,
+        "environment_name": environment.name,
+        "dry_run": dry_run,
+        "role_bindings": [
+            {
+                "id": str(binding.id),
+                "principal_type": binding.principal_type,
+                "principal_ref": binding.principal_ref,
+                "role": binding.role,
+            }
+            for binding in role_bindings
+        ],
+        "runtime_settings": _runtime_settings_map(db),
+    }
+
+
+def enqueue_wazuh_sync_for_environment(
+    db: Session,
+    *,
+    application_id: uuid.UUID,
+    environment_id: uuid.UUID,
+    dry_run: bool = True,
+    force: bool = False,
+) -> tuple[ProvisioningTask, bool]:
+    application = db.get(Application, application_id)
+    environment = db.get(Environment, environment_id)
+    if application is None or environment is None:
+        raise ValueError("application/environment must exist to enqueue wazuh sync")
+
+    payload = _build_wazuh_payload(
+        db,
+        application=application,
+        environment=environment,
+        dry_run=dry_run,
+    )
+    return enqueue_task(
+        db,
+        task_type="wazuh_sync",
+        target_system="wazuh",
         payload=payload,
         force=force,
     )

@@ -37,6 +37,7 @@ Current stage is active implementation:
 - Sprint 5 (management UI core): completed baseline.
 - Sprint 6 (Grafana provisioning): in progress.
 - Sprint 7 (Loki, Prometheus, and Alloy provisioning): in progress.
+- Sprint 8 (Wazuh SIEM integration): in progress.
 
 ## Phase 2 Bootstrap (Now Added)
 
@@ -106,6 +107,17 @@ powershell -ExecutionPolicy Bypass -File .\scripts\healthcheck.ps1
   - Alloy scrape plan previews from active log sources
   - Prometheus file_sd target previews from active metric targets
 - Environment creation, log source writes, and metric target writes now enqueue observability sync provisioning tasks
+
+## Sprint 8 Wazuh Provisioning (In Progress)
+
+- Provisioning API now supports Wazuh sync runs:
+  - `target_system=wazuh`
+  - `task_type=wazuh_sync`
+- Wazuh provisioner worker stub added to generate deterministic:
+  - SSO client/realm expectation metadata
+  - Wazuh RBAC mapping plan from app/environment role bindings
+  - agent onboarding profile/group scaffold
+- Environment creation and role-binding writes now enqueue Wazuh sync provisioning tasks
 
 ## Documentation Index
 

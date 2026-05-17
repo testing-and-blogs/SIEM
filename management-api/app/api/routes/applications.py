@@ -19,6 +19,7 @@ from app.services.audit import record_audit_event
 from app.services.provisioning import (
     enqueue_grafana_sync_for_environment,
     enqueue_observability_sync_for_environment,
+    enqueue_wazuh_sync_for_environment,
 )
 
 router = APIRouter(tags=["applications"])
@@ -233,6 +234,22 @@ def create_environment_for_application(
         )
     except Exception as exc:
         provisioning_notes.append(f"observability task enqueue failed: {exc}")
+
+    try:
+        wazuh_task, wazuh_created = enqueue_wazuh_sync_for_environment(
+            db,
+            application_id=application_id,
+            environment_id=env.id,
+            dry_run=True,
+            force=False,
+        )
+        provisioning_notes.append(
+            f"wazuh task {wazuh_task.id} created"
+            if wazuh_created
+            else f"wazuh task {wazuh_task.id} reused"
+        )
+    except Exception as exc:
+        provisioning_notes.append(f"wazuh task enqueue failed: {exc}")
 
     record_audit_event(
         db,

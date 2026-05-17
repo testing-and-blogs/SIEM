@@ -17,6 +17,7 @@ from app.services.provisioning import (
     enqueue_backup_sync_for_environment,
     enqueue_hardening_sync_for_environment,
     enqueue_observability_sync_for_environment,
+    enqueue_release_candidate_sync_for_environment,
     enqueue_task,
     enqueue_wazuh_sync_for_environment,
     execute_task,
@@ -85,6 +86,7 @@ def run_provisioning(
         "wazuh": "wazuh_sync",
         "backup": "backup_sync",
         "hardening": "hardening_sync",
+        "release": "release_candidate_sync",
     }
     expected_task_type = task_type_map[payload.target_system]
     if payload.task_type != expected_task_type:
@@ -119,6 +121,14 @@ def run_provisioning(
         )
     elif payload.target_system == "hardening":
         task, created = enqueue_hardening_sync_for_environment(
+            db,
+            application_id=payload.application_id,
+            environment_id=payload.environment_id,
+            dry_run=payload.dry_run,
+            force=payload.force,
+        )
+    elif payload.target_system == "release":
+        task, created = enqueue_release_candidate_sync_for_environment(
             db,
             application_id=payload.application_id,
             environment_id=payload.environment_id,

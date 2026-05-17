@@ -40,6 +40,7 @@ Current stage is active implementation:
 - Sprint 8 (Wazuh SIEM integration): in progress.
 - Sprint 9 (Backup and restore): in progress.
 - Sprint 10 (Production hardening): in progress.
+- Sprint 11 (End-to-end release candidate): in progress.
 
 ## Phase 2 Bootstrap (Now Added)
 
@@ -143,6 +144,17 @@ powershell -ExecutionPolicy Bypass -File .\scripts\healthcheck.ps1
   - service resource profile defaults
   - readiness and monitoring checks
 - Environment creation now enqueues hardening sync provisioning tasks
+
+## Sprint 11 Release Candidate Provisioning (In Progress)
+
+- Provisioning API now supports release candidate sync runs:
+  - `target_system=release`
+  - `task_type=release_candidate_sync`
+- Release candidate provisioner worker stub added to generate deterministic:
+  - end-to-end validation checklist
+  - release artifact expectations
+  - gate profile and exit criteria
+- Environment creation now enqueues release candidate sync provisioning tasks
 
 ## Documentation Index
 

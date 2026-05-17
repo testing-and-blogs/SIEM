@@ -21,7 +21,7 @@
 | Sprint 8 | Wazuh SIEM integration | In Progress |
 | Sprint 9 | Backup and restore | In Progress |
 | Sprint 10 | Production hardening | In Progress |
-| Sprint 11 | End-to-end release candidate | Not Started |
+| Sprint 11 | End-to-end release candidate | In Progress |
 
 ## Sprint 0: Documentation Completion
 
@@ -227,4 +227,16 @@ Current step:
 - Deliverables: release candidate.
 - Dependencies: Sprint 10.
 - Acceptance: release candidate is documented, tagged, and ready for controlled deployment.
-- Status: Not Started
+- Status: In Progress
+
+Current step:
+
+- Added release provisioning target support:
+  - `target_system=release`
+  - `task_type=release_candidate_sync`
+- Added release candidate provisioner worker stub with deterministic generation for:
+  - end-to-end validation checklist
+  - release artifact expectations
+  - gate profile and exit criteria
+- Environment creation now enqueues release candidate sync provisioning tasks.
+- Extended smoke checks to execute and validate release candidate provisioning flow.

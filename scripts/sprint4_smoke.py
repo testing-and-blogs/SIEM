@@ -178,6 +178,22 @@ def main() -> None:
     if hardening_task.get("status") != "succeeded":
         fail(f"Expected hardening provisioning succeeded, found {hardening_task.get('status')}")
 
+    run_release_provisioning = client.post(
+        "/api/provisioning/run",
+        json={
+            "target_system": "release",
+            "task_type": "release_candidate_sync",
+            "application_id": application_id,
+            "environment_id": environment_id,
+            "dry_run": True,
+            "execute_now": True,
+        },
+    )
+    expect_status(run_release_provisioning, 202, "run release provisioning")
+    release_task = run_release_provisioning.json().get("task", {})
+    if release_task.get("status") != "succeeded":
+        fail(f"Expected release provisioning succeeded, found {release_task.get('status')}")
+
     update_app = client.patch(f"/api/applications/{application_id}", json={"name": "HRMS Platform"})
     expect_status(update_app, 200, "update application")
 
@@ -203,6 +219,8 @@ def main() -> None:
                 {"key": "backup_schedule", "value": "daily@02:00", "description": "Default backup schedule"},
                 {"key": "access_mode", "value": "private_lan", "description": "Default network access mode"},
                 {"key": "resource_profile", "value": "balanced", "description": "Default resource profile"},
+                {"key": "release_candidate_tag", "value": "v0.11-rc1", "description": "Default release tag"},
+                {"key": "release_gate_profile", "value": "strict", "description": "Default release gate profile"},
             ]
         },
     )
@@ -211,8 +229,8 @@ def main() -> None:
     list_runtime = client.get("/api/runtime-settings")
     expect_status(list_runtime, 200, "get runtime settings")
     runtime_items = list_runtime.json().get("items", [])
-    if len(runtime_items) < 6:
-        fail(f"Expected at least 6 runtime settings, found {len(runtime_items)}")
+    if len(runtime_items) < 8:
+        fail(f"Expected at least 8 runtime settings, found {len(runtime_items)}")
 
     list_audit = client.get("/api/audit-events")
     expect_status(list_audit, 200, "list audit events")
@@ -221,8 +239,8 @@ def main() -> None:
 
     list_provisioning = client.get("/api/provisioning/tasks")
     expect_status(list_provisioning, 200, "list provisioning tasks")
-    if list_provisioning.json().get("total", 0) < 5:
-        fail("Expected at least five provisioning tasks")
+    if list_provisioning.json().get("total", 0) < 6:
+        fail("Expected at least six provisioning tasks")
 
     list_log_sources = client.get("/api/log-sources")
     expect_status(list_log_sources, 200, "list log sources")
@@ -258,7 +276,7 @@ def main() -> None:
     if event_count < 16:
         fail(f"Expected at least 16 audit events, found {event_count}")
 
-    print("[PASS] Sprint 4/6/7/8/9/10 smoke checks succeeded")
+    print("[PASS] Sprint 4/6/7/8/9/10/11 smoke checks succeeded")
 
 
 if __name__ == "__main__":

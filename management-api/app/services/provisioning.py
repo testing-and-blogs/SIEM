@@ -5,7 +5,7 @@ import json
 import uuid
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models.application import Application
@@ -19,6 +19,7 @@ from app.services.backup_restore_provisioner import BackupRestoreProvisioner
 from app.services.grafana_provisioner import GrafanaProvisioner
 from app.services.hardening_provisioner import ProductionHardeningProvisioner
 from app.services.observability_provisioner import ObservabilityProvisioner
+from app.services.release_candidate_provisioner import ReleaseCandidateProvisioner
 from app.services.wazuh_provisioner import WazuhProvisioner
 
 _ACTIVE_STATUSES = {"pending", "running", "succeeded"}
@@ -26,6 +27,7 @@ _OBSERVABILITY_RUNTIME_KEYS = {"loki_retention", "prometheus_retention"}
 _WAZUH_RUNTIME_KEYS = {"wazuh_index_retention"}
 _BACKUP_RUNTIME_KEYS = {"backup_retention", "backup_schedule", "backup_encryption_mode"}
 _HARDENING_RUNTIME_KEYS = {"access_mode", "tls_mode", "resource_profile", "readiness_profile"}
+_RELEASE_RUNTIME_KEYS = {"release_candidate_tag", "release_gate_profile"}
 
 
 def _canonical_json(payload: dict[str, Any]) -> str:
@@ -98,6 +100,8 @@ def execute_task(db: Session, task: ProvisioningTask) -> ProvisioningTask:
             result = BackupRestoreProvisioner().run(task.payload or {})
         elif task.target_system == "hardening":
             result = ProductionHardeningProvisioner().run(task.payload or {})
+        elif task.target_system == "release":
+            result = ReleaseCandidateProvisioner().run(task.payload or {})
         else:
             raise ValueError(f"Unsupported target_system={task.target_system}")
 
@@ -123,6 +127,7 @@ def _runtime_settings_map(db: Session) -> dict[str, Any]:
                         | _WAZUH_RUNTIME_KEYS
                         | _BACKUP_RUNTIME_KEYS
                         | _HARDENING_RUNTIME_KEYS
+                        | _RELEASE_RUNTIME_KEYS
                     )
                 )
             )
@@ -374,6 +379,87 @@ def enqueue_hardening_sync_for_environment(
         db,
         task_type="hardening_sync",
         target_system="hardening",
+        payload=payload,
+        force=force,
+    )
+
+
+def _build_release_candidate_payload(
+    db: Session,
+    *,
+    application: Application,
+    environment: Environment,
+    dry_run: bool,
+) -> dict[str, Any]:
+    role_bindings_count = (
+        db.scalar(
+            select(func.count())
+            .select_from(RoleBinding)
+            .where(
+                RoleBinding.application_id == application.id,
+                RoleBinding.environment_id == environment.id,
+            )
+        )
+        or 0
+    )
+    log_sources_count = (
+        db.scalar(
+            select(func.count())
+            .select_from(LogSource)
+            .where(
+                LogSource.application_id == application.id,
+                LogSource.environment_id == environment.id,
+            )
+        )
+        or 0
+    )
+    metric_targets_count = (
+        db.scalar(
+            select(func.count())
+            .select_from(MetricTarget)
+            .where(
+                MetricTarget.application_id == application.id,
+                MetricTarget.environment_id == environment.id,
+            )
+        )
+        or 0
+    )
+    return {
+        "application_id": str(application.id),
+        "environment_id": str(environment.id),
+        "application_slug": application.slug,
+        "environment_name": environment.name,
+        "dry_run": dry_run,
+        "role_bindings_count": role_bindings_count,
+        "log_sources_count": log_sources_count,
+        "metric_targets_count": metric_targets_count,
+        "runtime_settings": _runtime_settings_map(db),
+    }
+
+
+def enqueue_release_candidate_sync_for_environment(
+    db: Session,
+    *,
+    application_id: uuid.UUID,
+    environment_id: uuid.UUID,
+    dry_run: bool = True,
+    force: bool = False,
+) -> tuple[ProvisioningTask, bool]:
+    application = db.get(Application, application_id)
+    environment = db.get(Environment, environment_id)
+    if application is None or environment is None:
+        raise ValueError("application/environment must exist to enqueue release candidate sync")
+
+    payload = _build_release_candidate_payload(
+        db,
+        application=application,
+        environment=environment,
+        dry_run=dry_run,
+    )
+    return enqueue_task(
+        db,
+        task_type="release_candidate_sync",
+        target_system="release",
         payload=payload,
         force=force,
     )

@@ -13,8 +13,8 @@
 | Sprint 0 | Documentation completion | Done |
 | Sprint 1 | Docker foundation | Done |
 | Sprint 2 | Identity and SSO foundation | Done |
-| Sprint 3 | Management API core | In Progress |
-| Sprint 4 | Application and RBAC APIs | Not Started |
+| Sprint 3 | Management API core | Done |
+| Sprint 4 | Application and RBAC APIs | In Progress |
 | Sprint 5 | Management UI core | Not Started |
 | Sprint 6 | Grafana provisioning | Not Started |
 | Sprint 7 | Loki, Prometheus, and Alloy provisioning | Not Started |
@@ -66,11 +66,15 @@ Completed in repository:
 - Deliverables: protected API skeleton with migrations.
 - Dependencies: Sprint 2.
 - Acceptance: API starts, migrations run, health works, protected routes require auth.
-- Status: In Progress
+- Status: Done
 
-Current step:
+Completed in repository:
 
 - FastAPI service scaffold with auth middleware, health/ready endpoints, SQLAlchemy models, and Alembic migration baseline.
+- Conda-based acceptance script validates:
+  - migrations run
+  - health and readiness endpoints work
+  - protected route rejects missing token
 
 ## Sprint 4: Application And RBAC APIs
 
@@ -78,7 +82,16 @@ Current step:
 - Deliverables: CRUD APIs and tests.
 - Dependencies: Sprint 3.
 - Acceptance: core workflows are tested and audit events are recorded.
-- Status: Not Started
+- Status: In Progress
+
+Current step:
+
+- Implemented CRUD APIs for:
+  - applications
+  - environments
+  - role-bindings
+- Added audit event creation on all write operations for these resources.
+- Added Conda-based smoke workflow to verify CRUD and audit event recording.
 
 ## Sprint 5: Management UI Core
 

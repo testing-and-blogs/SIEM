@@ -32,7 +32,8 @@ Current stage is active implementation:
 
 - Sprint 1 (Docker foundation): completed baseline.
 - Sprint 2 (identity and SSO foundation): completed baseline.
-- Sprint 3 (management API core): in progress.
+- Sprint 3 (management API core): completed baseline.
+- Sprint 4 (application and RBAC APIs): in progress.
 
 ## Phase 2 Bootstrap (Now Added)
 
@@ -65,6 +66,13 @@ powershell -ExecutionPolicy Bypass -File .\scripts\healthcheck.ps1
 - FastAPI scaffold with `/api/health`, `/api/ready`, and `/api/me`
 - JWT auth middleware using Keycloak JWKS
 - SQLAlchemy core models and Alembic migration baseline
+- Conda-based Sprint 3 acceptance script: `scripts/sprint3_acceptance.ps1`
+
+## Sprint 4 Application/RBAC APIs (In Progress)
+
+- CRUD APIs added for applications, environments, and role-bindings
+- Audit events are recorded for all writes on these resources
+- Conda-based Sprint 4 smoke script: `scripts/sprint4_smoke.py`
 
 ## Documentation Index
 

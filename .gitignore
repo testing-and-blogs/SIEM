@@ -20,6 +20,7 @@ backups/*
 **/*.pid
 **/*.dump
 **/*.sql
+**/*.db
 **/*.tar
 **/*.tar.gz
 **/*.zip
@@ -56,4 +57,3 @@ pnpm-debug.log*
 *.swo
 .DS_Store
 Thumbs.db
-

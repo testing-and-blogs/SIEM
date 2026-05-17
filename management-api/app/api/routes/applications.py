@@ -1,0 +1,210 @@
+from __future__ import annotations
+
+import uuid
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.encoders import jsonable_encoder
+from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.api.deps import get_actor, get_principal_or_system
+from app.api.utils import pagination_params
+from app.db.session import get_db
+from app.models.application import Application
+from app.models.environment import Environment
+from app.schemas.application import ApplicationCreate, ApplicationOut, ApplicationUpdate
+from app.schemas.environment import EnvironmentCreate, EnvironmentOut
+from app.services.audit import record_audit_event
+
+router = APIRouter(tags=["applications"])
+
+
+@router.get("/api/applications")
+def list_applications(
+    pager: tuple[int, int] = Depends(pagination_params),
+    db: Session = Depends(get_db),
+):
+    page, page_size = pager
+    total = db.scalar(select(func.count()).select_from(Application)) or 0
+    offset = (page - 1) * page_size
+
+    items = (
+        db.execute(select(Application).order_by(Application.created_at.desc()).offset(offset).limit(page_size))
+        .scalars()
+        .all()
+    )
+    return {
+        "page": page,
+        "page_size": page_size,
+        "total": total,
+        "items": [ApplicationOut.model_validate(item).model_dump(mode="json") for item in items],
+    }
+
+
+@router.post("/api/applications", response_model=ApplicationOut, status_code=status.HTTP_201_CREATED)
+def create_application(
+    payload: ApplicationCreate,
+    db: Session = Depends(get_db),
+    principal: dict = Depends(get_principal_or_system),
+):
+    app = Application(**payload.model_dump())
+    db.add(app)
+    try:
+        db.flush()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Application slug already exists") from exc
+
+    record_audit_event(
+        db,
+        actor=get_actor(principal),
+        action="application.create",
+        resource_type="application",
+        resource_id=str(app.id),
+        after=jsonable_encoder(ApplicationOut.model_validate(app)),
+    )
+    db.commit()
+    db.refresh(app)
+    return app
+
+
+@router.get("/api/applications/{application_id}", response_model=ApplicationOut)
+def get_application(application_id: uuid.UUID, db: Session = Depends(get_db)):
+    app = db.get(Application, application_id)
+    if app is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Application not found")
+    return app
+
+
+@router.patch("/api/applications/{application_id}", response_model=ApplicationOut)
+def update_application(
+    application_id: uuid.UUID,
+    payload: ApplicationUpdate,
+    db: Session = Depends(get_db),
+    principal: dict = Depends(get_principal_or_system),
+):
+    app = db.get(Application, application_id)
+    if app is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Application not found")
+
+    before = jsonable_encoder(ApplicationOut.model_validate(app))
+    for field, value in payload.model_dump(exclude_unset=True).items():
+        setattr(app, field, value)
+
+    try:
+        db.flush()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Application slug already exists") from exc
+
+    record_audit_event(
+        db,
+        actor=get_actor(principal),
+        action="application.update",
+        resource_type="application",
+        resource_id=str(app.id),
+        before=before,
+        after=jsonable_encoder(ApplicationOut.model_validate(app)),
+    )
+    db.commit()
+    db.refresh(app)
+    return app
+
+
+@router.delete("/api/applications/{application_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_application(
+    application_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    principal: dict = Depends(get_principal_or_system),
+):
+    app = db.get(Application, application_id)
+    if app is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Application not found")
+
+    before = jsonable_encoder(ApplicationOut.model_validate(app))
+    resource_id = str(app.id)
+    db.delete(app)
+    record_audit_event(
+        db,
+        actor=get_actor(principal),
+        action="application.delete",
+        resource_type="application",
+        resource_id=resource_id,
+        before=before,
+    )
+    db.commit()
+    return None
+
+
+@router.get("/api/applications/{application_id}/environments")
+def list_application_environments(
+    application_id: uuid.UUID,
+    pager: tuple[int, int] = Depends(pagination_params),
+    db: Session = Depends(get_db),
+):
+    application = db.get(Application, application_id)
+    if application is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Application not found")
+
+    page, page_size = pager
+    total = db.scalar(
+        select(func.count()).select_from(Environment).where(Environment.application_id == application_id)
+    ) or 0
+    offset = (page - 1) * page_size
+    items = (
+        db.execute(
+            select(Environment)
+            .where(Environment.application_id == application_id)
+            .order_by(Environment.created_at.desc())
+            .offset(offset)
+            .limit(page_size)
+        )
+        .scalars()
+        .all()
+    )
+    return {
+        "page": page,
+        "page_size": page_size,
+        "total": total,
+        "items": [EnvironmentOut.model_validate(item).model_dump(mode="json") for item in items],
+    }
+
+
+@router.post(
+    "/api/applications/{application_id}/environments",
+    response_model=EnvironmentOut,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_environment_for_application(
+    application_id: uuid.UUID,
+    payload: EnvironmentCreate,
+    db: Session = Depends(get_db),
+    principal: dict = Depends(get_principal_or_system),
+):
+    application = db.get(Application, application_id)
+    if application is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Application not found")
+
+    env = Environment(application_id=application_id, **payload.model_dump())
+    db.add(env)
+    try:
+        db.flush()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Environment name already exists for this application",
+        ) from exc
+
+    record_audit_event(
+        db,
+        actor=get_actor(principal),
+        action="environment.create",
+        resource_type="environment",
+        resource_id=str(env.id),
+        after=jsonable_encoder(EnvironmentOut.model_validate(env)),
+    )
+    db.commit()
+    db.refresh(env)
+    return env

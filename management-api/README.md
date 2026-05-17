@@ -33,6 +33,17 @@ This service is the FastAPI control plane for onboarding, RBAC orchestration, pr
 - Role bindings:
   - `GET/POST /api/role-bindings`
   - `GET/PATCH/DELETE /api/role-bindings/{id}`
+- Log sources:
+  - `GET/POST /api/log-sources`
+  - `GET/PATCH/DELETE /api/log-sources/{id}`
+- Metric targets:
+  - `GET/POST /api/metric-targets`
+  - `GET/PATCH/DELETE /api/metric-targets/{id}`
+- Runtime settings:
+  - `GET /api/runtime-settings`
+  - `PATCH /api/runtime-settings`
+- Audit events:
+  - `GET /api/audit-events`
 
 ## Local Dev (Without Docker)
 

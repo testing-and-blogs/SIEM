@@ -14,8 +14,8 @@
 | Sprint 1 | Docker foundation | Done |
 | Sprint 2 | Identity and SSO foundation | Done |
 | Sprint 3 | Management API core | Done |
-| Sprint 4 | Application and RBAC APIs | In Progress |
-| Sprint 5 | Management UI core | Not Started |
+| Sprint 4 | Application and RBAC APIs | Done |
+| Sprint 5 | Management UI core | In Progress |
 | Sprint 6 | Grafana provisioning | Not Started |
 | Sprint 7 | Loki, Prometheus, and Alloy provisioning | Not Started |
 | Sprint 8 | Wazuh SIEM integration | Not Started |
@@ -82,16 +82,23 @@ Completed in repository:
 - Deliverables: CRUD APIs and tests.
 - Dependencies: Sprint 3.
 - Acceptance: core workflows are tested and audit events are recorded.
-- Status: In Progress
+- Status: Done
 
-Current step:
+Completed in repository:
 
 - Implemented CRUD APIs for:
   - applications
   - environments
   - role-bindings
-- Added audit event creation on all write operations for these resources.
-- Added Conda-based smoke workflow to verify CRUD and audit event recording.
+  - log-sources
+  - metric-targets
+- Implemented runtime settings API:
+  - `GET /api/runtime-settings`
+  - `PATCH /api/runtime-settings`
+- Implemented audit events API:
+  - `GET /api/audit-events`
+- Added audit event creation on all write operations for supported resources.
+- Added Conda-based smoke workflow to verify CRUD and audit event recording across these APIs.
 
 ## Sprint 5: Management UI Core
 
@@ -99,7 +106,14 @@ Current step:
 - Deliverables: usable admin portal shell.
 - Dependencies: Sprint 4.
 - Acceptance: UI manages core records through the API.
-- Status: Not Started
+- Status: In Progress
+
+Current step:
+
+- Next.js/React management UI shell scaffold created.
+- Navigation and foundational layout added.
+- API-connected pages added for applications, runtime settings, and audit events.
+- Docker build and compose wiring added for management-ui service.
 
 ## Sprint 6: Grafana Provisioning
 

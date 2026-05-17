@@ -9,39 +9,13 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_actor, get_principal_or_system
-from app.api.utils import pagination_params
+from app.api.utils import pagination_params, validate_application_environment_scope
 from app.db.session import get_db
-from app.models.application import Application
-from app.models.environment import Environment
 from app.models.role_binding import RoleBinding
 from app.schemas.role_binding import RoleBindingCreate, RoleBindingOut, RoleBindingUpdate
 from app.services.audit import record_audit_event
 
 router = APIRouter(tags=["role-bindings"])
-
-
-def _validate_scope(
-    db: Session,
-    *,
-    application_id: uuid.UUID | None,
-    environment_id: uuid.UUID | None,
-) -> None:
-    app_obj = None
-    env_obj = None
-    if application_id is not None:
-        app_obj = db.get(Application, application_id)
-        if app_obj is None:
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="application_id does not exist")
-    if environment_id is not None:
-        env_obj = db.get(Environment, environment_id)
-        if env_obj is None:
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="environment_id does not exist")
-
-    if app_obj is not None and env_obj is not None and env_obj.application_id != app_obj.id:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="environment_id is not under the provided application_id",
-        )
 
 
 @router.get("/api/role-bindings")
@@ -72,7 +46,11 @@ def create_role_binding(
     principal: dict = Depends(get_principal_or_system),
 ):
     data = payload.model_dump()
-    _validate_scope(db, application_id=data["application_id"], environment_id=data["environment_id"])
+    validate_application_environment_scope(
+        db,
+        application_id=data["application_id"],
+        environment_id=data["environment_id"],
+    )
     role_binding = RoleBinding(**data, created_by=get_actor(principal))
     db.add(role_binding)
     try:
@@ -118,7 +96,11 @@ def update_role_binding(
 
     new_app_id = update_data.get("application_id", role_binding.application_id)
     new_env_id = update_data.get("environment_id", role_binding.environment_id)
-    _validate_scope(db, application_id=new_app_id, environment_id=new_env_id)
+    validate_application_environment_scope(
+        db,
+        application_id=new_app_id,
+        environment_id=new_env_id,
+    )
 
     for field, value in update_data.items():
         setattr(role_binding, field, value)

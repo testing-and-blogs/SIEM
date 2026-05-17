@@ -122,12 +122,26 @@ services:
       retries: 5
 
   management-ui:
-    image: nginxdemos/hello:latest
+    build:
+      context: ../management-ui
+      dockerfile: Dockerfile
     profiles: ["core"]
+    environment:
+      MANAGEMENT_API_INTERNAL_URL: http://management-api:8080/api
+      NEXT_PUBLIC_MANAGEMENT_API_BASE_URL: /api
+    depends_on:
+      management-api:
+        condition: service_healthy
+    ports:
+      - "${MANAGEMENT_UI_PORT:-3001}:3000"
     networks: [internal]
     restart: unless-stopped
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost || exit 1"]
+      test:
+        [
+          "CMD-SHELL",
+          "node -e \"require('http').get('http://localhost:3000', (res) => process.exit(res.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))\"",
+        ]
       interval: 30s
       timeout: 5s
       retries: 5

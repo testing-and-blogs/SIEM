@@ -11,6 +11,8 @@ from app.models import (  # noqa: F401
     Application,
     AuditEvent,
     Environment,
+    LogSource,
+    MetricTarget,
     ProvisioningTask,
     RoleBinding,
     RuntimeSetting,

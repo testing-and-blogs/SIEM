@@ -9,7 +9,7 @@ The target platform provides centralized application logs, infrastructure metric
 - Nginx provides the external gateway and access-mode enforcement.
 - Keycloak provides SSO, users, groups, and role mapping.
 - A FastAPI management backend scaffold now exists for onboarding, provisioning workflows, runtime settings, and audit logs.
-- A future Next.js/React UI will provide the admin portal.
+- A Next.js/React management UI shell now exists and is being expanded.
 - Grafana, Loki, Prometheus, Alloy, Node Exporter, and cAdvisor provide logs, metrics, dashboards, and collector workflows.
 - Wazuh provides SIEM, endpoint monitoring, alerts, and security investigation workflows.
 - PostgreSQL supports local Docker and external managed database modes for Management and Keycloak data.
@@ -21,7 +21,7 @@ The target platform provides centralized application logs, infrastructure metric
 - `nginx/` contains reverse proxy templates and access-mode configs.
 - `keycloak/` contains realm, client, role, and group mapping assets.
 - `management-api/` contains the FastAPI backend scaffold.
-- `management-ui/` will contain the Next.js/React frontend.
+- `management-ui/` contains the Next.js/React frontend scaffold.
 - `grafana/`, `loki/`, `prometheus/`, `alloy/`, and `wazuh/` contain service configuration baselines.
 - `scripts/` contains deployment, validation, and healthcheck automation (backup/restore scripting planned).
 - `logs/` and `backups/` are local runtime areas and are ignored by Git except placeholders.
@@ -33,7 +33,8 @@ Current stage is active implementation:
 - Sprint 1 (Docker foundation): completed baseline.
 - Sprint 2 (identity and SSO foundation): completed baseline.
 - Sprint 3 (management API core): completed baseline.
-- Sprint 4 (application and RBAC APIs): in progress.
+- Sprint 4 (application and RBAC APIs): completed baseline.
+- Sprint 5 (management UI core): in progress.
 
 ## Phase 2 Bootstrap (Now Added)
 
@@ -61,18 +62,25 @@ powershell -ExecutionPolicy Bypass -File .\scripts\healthcheck.ps1
 - Core platform roles, baseline group hierarchy, and OIDC clients for Management UI/API, Grafana, and Wazuh
 - Compose wiring to auto-import realm on Keycloak startup
 
-## Sprint 3 Management API Core (In Progress)
+## Sprint 3 Management API Core (Completed Baseline)
 
 - FastAPI scaffold with `/api/health`, `/api/ready`, and `/api/me`
 - JWT auth middleware using Keycloak JWKS
 - SQLAlchemy core models and Alembic migration baseline
 - Conda-based Sprint 3 acceptance script: `scripts/sprint3_acceptance.ps1`
 
-## Sprint 4 Application/RBAC APIs (In Progress)
+## Sprint 4 Application/RBAC APIs (Completed Baseline)
 
-- CRUD APIs added for applications, environments, and role-bindings
-- Audit events are recorded for all writes on these resources
+- CRUD APIs added for applications, environments, role-bindings, log-sources, and metric-targets
+- Runtime settings and audit events APIs added
+- Audit events are recorded for all writes on supported resources
 - Conda-based Sprint 4 smoke script: `scripts/sprint4_smoke.py`
+
+## Sprint 5 Management UI Core (In Progress)
+
+- Next.js/React app scaffold with shared app shell and navigation
+- API-connected pages for applications, runtime settings, and audit events
+- Dockerfile and compose wiring for `management-ui`
 
 ## Documentation Index
 

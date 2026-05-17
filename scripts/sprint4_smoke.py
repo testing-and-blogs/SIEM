@@ -70,6 +70,34 @@ def main() -> None:
     expect_status(create_rb, 201, "create role binding")
     role_binding_id = create_rb.json()["id"]
 
+    create_log_source = client.post(
+        "/api/log-sources",
+        json={
+            "application_id": application_id,
+            "environment_id": environment_id,
+            "source_type": "file",
+            "path_or_selector": "/var/log/hrms-api.log",
+            "labels": {"service": "api", "source": "django"},
+            "enabled": True,
+        },
+    )
+    expect_status(create_log_source, 201, "create log source")
+    log_source_id = create_log_source.json()["id"]
+
+    create_metric_target = client.post(
+        "/api/metric-targets",
+        json={
+            "application_id": application_id,
+            "environment_id": environment_id,
+            "job_name": "hrms-api",
+            "target": "hrms-api:9100",
+            "labels": {"service": "api"},
+            "enabled": True,
+        },
+    )
+    expect_status(create_metric_target, 201, "create metric target")
+    metric_target_id = create_metric_target.json()["id"]
+
     update_app = client.patch(f"/api/applications/{application_id}", json={"name": "HRMS Platform"})
     expect_status(update_app, 200, "update application")
 
@@ -79,8 +107,52 @@ def main() -> None:
     update_rb = client.patch(f"/api/role-bindings/{role_binding_id}", json={"role": "application-admin"})
     expect_status(update_rb, 200, "update role binding")
 
+    update_log_source = client.patch(f"/api/log-sources/{log_source_id}", json={"enabled": False})
+    expect_status(update_log_source, 200, "update log source")
+
+    update_metric_target = client.patch(f"/api/metric-targets/{metric_target_id}", json={"enabled": False})
+    expect_status(update_metric_target, 200, "update metric target")
+
+    patch_runtime = client.patch(
+        "/api/runtime-settings",
+        json={
+            "items": [
+                {"key": "loki_retention", "value": "30d", "description": "Default Loki retention"},
+                {"key": "prometheus_retention", "value": "15d", "description": "Default Prometheus retention"},
+            ]
+        },
+    )
+    expect_status(patch_runtime, 200, "patch runtime settings")
+
+    list_runtime = client.get("/api/runtime-settings")
+    expect_status(list_runtime, 200, "get runtime settings")
+    runtime_items = list_runtime.json().get("items", [])
+    if len(runtime_items) < 2:
+        fail(f"Expected at least 2 runtime settings, found {len(runtime_items)}")
+
+    list_audit = client.get("/api/audit-events")
+    expect_status(list_audit, 200, "list audit events")
+    if list_audit.json().get("total", 0) < 10:
+        fail("Expected audit events to be recorded for write operations")
+
+    list_log_sources = client.get("/api/log-sources")
+    expect_status(list_log_sources, 200, "list log sources")
+    if list_log_sources.json().get("total", 0) < 1:
+        fail("Expected at least one log source in listing")
+
+    list_metric_targets = client.get("/api/metric-targets")
+    expect_status(list_metric_targets, 200, "list metric targets")
+    if list_metric_targets.json().get("total", 0) < 1:
+        fail("Expected at least one metric target in listing")
+
     delete_rb = client.delete(f"/api/role-bindings/{role_binding_id}")
     expect_status(delete_rb, 204, "delete role binding")
+
+    delete_log_source = client.delete(f"/api/log-sources/{log_source_id}")
+    expect_status(delete_log_source, 204, "delete log source")
+
+    delete_metric_target = client.delete(f"/api/metric-targets/{metric_target_id}")
+    expect_status(delete_metric_target, 204, "delete metric target")
 
     delete_env = client.delete(f"/api/environments/{environment_id}")
     expect_status(delete_env, 204, "delete environment")
@@ -94,8 +166,8 @@ def main() -> None:
     finally:
         db.close()
 
-    if event_count < 9:
-        fail(f"Expected at least 9 audit events, found {event_count}")
+    if event_count < 16:
+        fail(f"Expected at least 16 audit events, found {event_count}")
 
     print("[PASS] Sprint 4 CRUD + audit smoke checks succeeded")
 

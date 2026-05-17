@@ -146,6 +146,22 @@ def main() -> None:
     if wazuh_task.get("status") != "succeeded":
         fail(f"Expected wazuh provisioning succeeded, found {wazuh_task.get('status')}")
 
+    run_backup_provisioning = client.post(
+        "/api/provisioning/run",
+        json={
+            "target_system": "backup",
+            "task_type": "backup_sync",
+            "application_id": application_id,
+            "environment_id": environment_id,
+            "dry_run": True,
+            "execute_now": True,
+        },
+    )
+    expect_status(run_backup_provisioning, 202, "run backup provisioning")
+    backup_task = run_backup_provisioning.json().get("task", {})
+    if backup_task.get("status") != "succeeded":
+        fail(f"Expected backup provisioning succeeded, found {backup_task.get('status')}")
+
     update_app = client.patch(f"/api/applications/{application_id}", json={"name": "HRMS Platform"})
     expect_status(update_app, 200, "update application")
 
@@ -167,6 +183,8 @@ def main() -> None:
             "items": [
                 {"key": "loki_retention", "value": "30d", "description": "Default Loki retention"},
                 {"key": "prometheus_retention", "value": "15d", "description": "Default Prometheus retention"},
+                {"key": "backup_retention", "value": "14d", "description": "Default backup retention"},
+                {"key": "backup_schedule", "value": "daily@02:00", "description": "Default backup schedule"},
             ]
         },
     )
@@ -175,8 +193,8 @@ def main() -> None:
     list_runtime = client.get("/api/runtime-settings")
     expect_status(list_runtime, 200, "get runtime settings")
     runtime_items = list_runtime.json().get("items", [])
-    if len(runtime_items) < 2:
-        fail(f"Expected at least 2 runtime settings, found {len(runtime_items)}")
+    if len(runtime_items) < 4:
+        fail(f"Expected at least 4 runtime settings, found {len(runtime_items)}")
 
     list_audit = client.get("/api/audit-events")
     expect_status(list_audit, 200, "list audit events")
@@ -185,8 +203,8 @@ def main() -> None:
 
     list_provisioning = client.get("/api/provisioning/tasks")
     expect_status(list_provisioning, 200, "list provisioning tasks")
-    if list_provisioning.json().get("total", 0) < 3:
-        fail("Expected at least three provisioning tasks")
+    if list_provisioning.json().get("total", 0) < 4:
+        fail("Expected at least four provisioning tasks")
 
     list_log_sources = client.get("/api/log-sources")
     expect_status(list_log_sources, 200, "list log sources")
@@ -222,7 +240,7 @@ def main() -> None:
     if event_count < 16:
         fail(f"Expected at least 16 audit events, found {event_count}")
 
-    print("[PASS] Sprint 4/6/7/8 smoke checks succeeded")
+    print("[PASS] Sprint 4/6/7/8/9 smoke checks succeeded")
 
 
 if __name__ == "__main__":

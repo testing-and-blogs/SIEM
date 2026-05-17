@@ -19,7 +19,7 @@
 | Sprint 6 | Grafana provisioning | In Progress |
 | Sprint 7 | Loki, Prometheus, and Alloy provisioning | In Progress |
 | Sprint 8 | Wazuh SIEM integration | In Progress |
-| Sprint 9 | Backup and restore | Not Started |
+| Sprint 9 | Backup and restore | In Progress |
 | Sprint 10 | Production hardening | Not Started |
 | Sprint 11 | End-to-end release candidate | Not Started |
 
@@ -186,7 +186,19 @@ Current step:
 - Deliverables: backup and restore automation.
 - Dependencies: Sprint 7 and Sprint 8.
 - Acceptance: backup and restore workflow is tested in a clean environment.
-- Status: Not Started
+- Status: In Progress
+
+Current step:
+
+- Added backup provisioning target support:
+  - `target_system=backup`
+  - `task_type=backup_sync`
+- Added backup/restore provisioner worker stub with deterministic generation for:
+  - backup scope and artifact naming
+  - encryption/retention/schedule runtime settings usage
+  - restore order and validation checklist
+- Environment creation now enqueues backup sync provisioning tasks.
+- Extended smoke checks to execute and validate backup provisioning flow.
 
 ## Sprint 10: Production Hardening
 

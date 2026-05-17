@@ -38,6 +38,7 @@ Current stage is active implementation:
 - Sprint 6 (Grafana provisioning): in progress.
 - Sprint 7 (Loki, Prometheus, and Alloy provisioning): in progress.
 - Sprint 8 (Wazuh SIEM integration): in progress.
+- Sprint 9 (Backup and restore): in progress.
 
 ## Phase 2 Bootstrap (Now Added)
 
@@ -118,6 +119,17 @@ powershell -ExecutionPolicy Bypass -File .\scripts\healthcheck.ps1
   - Wazuh RBAC mapping plan from app/environment role bindings
   - agent onboarding profile/group scaffold
 - Environment creation and role-binding writes now enqueue Wazuh sync provisioning tasks
+
+## Sprint 9 Backup And Restore Provisioning (In Progress)
+
+- Provisioning API now supports backup sync runs:
+  - `target_system=backup`
+  - `task_type=backup_sync`
+- Backup/restore provisioner worker stub added to generate deterministic:
+  - backup artifact scope and naming conventions
+  - encryption/retention/schedule plan from runtime settings
+  - restore order and validation checks
+- Environment creation now enqueues backup sync provisioning tasks
 
 ## Documentation Index
 

@@ -34,7 +34,9 @@ Current stage is active implementation:
 - Sprint 2 (identity and SSO foundation): completed baseline.
 - Sprint 3 (management API core): completed baseline.
 - Sprint 4 (application and RBAC APIs): completed baseline.
-- Sprint 5 (management UI core): in progress.
+- Sprint 5 (management UI core): completed baseline.
+- Sprint 6 (Grafana provisioning): in progress.
+- Sprint 7 (Loki, Prometheus, and Alloy provisioning): in progress.
 
 ## Phase 2 Bootstrap (Now Added)
 
@@ -76,11 +78,34 @@ powershell -ExecutionPolicy Bypass -File .\scripts\healthcheck.ps1
 - Audit events are recorded for all writes on supported resources
 - Conda-based Sprint 4 smoke script: `scripts/sprint4_smoke.py`
 
-## Sprint 5 Management UI Core (In Progress)
+## Sprint 5 Management UI Core (Completed Baseline)
 
 - Next.js/React app scaffold with shared app shell and navigation
-- API-connected pages for applications, runtime settings, and audit events
+- Token-based login and protected route middleware
+- API-connected pages for applications, application environments, runtime settings, and audit events
+- Server-action forms for core create/update/delete flows
 - Dockerfile and compose wiring for `management-ui`
+
+## Sprint 6 Grafana Provisioning (In Progress)
+
+- Provisioning task endpoints added:
+  - `POST /api/provisioning/run`
+  - `GET /api/provisioning/tasks`
+  - `GET /api/provisioning/tasks/{id}`
+- Grafana provisioner worker stub added with deterministic team/folder/permission planning
+- Idempotency-key support added to provisioning tasks
+- Environment creation now enqueues Grafana sync provisioning tasks
+
+## Sprint 7 Observability Provisioning (In Progress)
+
+- Provisioning API now supports observability sync runs:
+  - `target_system=observability`
+  - `task_type=observability_sync`
+- Observability provisioner worker stub added to generate deterministic:
+  - Loki label conventions
+  - Alloy scrape plan previews from active log sources
+  - Prometheus file_sd target previews from active metric targets
+- Environment creation, log source writes, and metric target writes now enqueue observability sync provisioning tasks
 
 ## Documentation Index
 

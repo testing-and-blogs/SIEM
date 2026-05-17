@@ -1,0 +1,229 @@
+from __future__ import annotations
+
+import hashlib
+import json
+import uuid
+from typing import Any
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.models.application import Application
+from app.models.environment import Environment
+from app.models.log_source import LogSource
+from app.models.metric_target import MetricTarget
+from app.models.provisioning_task import ProvisioningTask
+from app.models.runtime_setting import RuntimeSetting
+from app.services.grafana_provisioner import GrafanaProvisioner
+from app.services.observability_provisioner import ObservabilityProvisioner
+
+_ACTIVE_STATUSES = {"pending", "running", "succeeded"}
+_OBSERVABILITY_RUNTIME_KEYS = {"loki_retention", "prometheus_retention"}
+
+
+def _canonical_json(payload: dict[str, Any]) -> str:
+    return json.dumps(payload, sort_keys=True, separators=(",", ":"), default=str)
+
+
+def compute_idempotency_key(
+    *,
+    task_type: str,
+    target_system: str,
+    payload: dict[str, Any],
+) -> str:
+    canonical = f"{task_type}|{target_system}|{_canonical_json(payload)}"
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def enqueue_task(
+    db: Session,
+    *,
+    task_type: str,
+    target_system: str,
+    payload: dict[str, Any],
+    force: bool = False,
+) -> tuple[ProvisioningTask, bool]:
+    request_payload = dict(payload)
+    if force:
+        request_payload["force_nonce"] = str(uuid.uuid4())
+
+    idempotency_key = compute_idempotency_key(
+        task_type=task_type,
+        target_system=target_system,
+        payload=request_payload,
+    )
+
+    existing = db.execute(
+        select(ProvisioningTask).where(
+            ProvisioningTask.idempotency_key == idempotency_key,
+            ProvisioningTask.status.in_(list(_ACTIVE_STATUSES)),
+        )
+    ).scalar_one_or_none()
+    if existing is not None:
+        return existing, False
+
+    task = ProvisioningTask(
+        task_type=task_type,
+        target_system=target_system,
+        idempotency_key=idempotency_key,
+        status="pending",
+        payload=request_payload,
+        attempt_count=0,
+    )
+    db.add(task)
+    db.flush()
+    return task, True
+
+
+def execute_task(db: Session, task: ProvisioningTask) -> ProvisioningTask:
+    task.status = "running"
+    task.attempt_count += 1
+    db.flush()
+
+    try:
+        if task.target_system == "grafana":
+            result = GrafanaProvisioner().run(task.payload or {})
+        elif task.target_system == "observability":
+            result = ObservabilityProvisioner().run(task.payload or {})
+        else:
+            raise ValueError(f"Unsupported target_system={task.target_system}")
+
+        current_payload = dict(task.payload or {})
+        current_payload["result"] = result
+        task.payload = current_payload
+        task.status = "succeeded"
+        task.last_error = None
+    except Exception as exc:
+        task.status = "failed"
+        task.last_error = str(exc)
+    db.flush()
+    return task
+
+
+def _runtime_settings_map(db: Session) -> dict[str, Any]:
+    items = (
+        db.execute(select(RuntimeSetting).where(RuntimeSetting.key.in_(list(_OBSERVABILITY_RUNTIME_KEYS))))
+        .scalars()
+        .all()
+    )
+    return {item.key: item.value for item in items}
+
+
+def _build_observability_payload(
+    db: Session,
+    *,
+    application: Application,
+    environment: Environment,
+    dry_run: bool,
+) -> dict[str, Any]:
+    log_sources = (
+        db.execute(
+            select(LogSource)
+            .where(
+                LogSource.application_id == application.id,
+                LogSource.environment_id == environment.id,
+                LogSource.enabled.is_(True),
+            )
+            .order_by(LogSource.source_type.asc(), LogSource.path_or_selector.asc(), LogSource.created_at.asc())
+        )
+        .scalars()
+        .all()
+    )
+    metric_targets = (
+        db.execute(
+            select(MetricTarget)
+            .where(
+                MetricTarget.application_id == application.id,
+                MetricTarget.environment_id == environment.id,
+                MetricTarget.enabled.is_(True),
+            )
+            .order_by(MetricTarget.job_name.asc(), MetricTarget.target.asc(), MetricTarget.created_at.asc())
+        )
+        .scalars()
+        .all()
+    )
+    return {
+        "application_id": str(application.id),
+        "environment_id": str(environment.id),
+        "application_slug": application.slug,
+        "environment_name": environment.name,
+        "dry_run": dry_run,
+        "log_sources": [
+            {
+                "id": str(source.id),
+                "source_type": source.source_type,
+                "path_or_selector": source.path_or_selector,
+                "labels": source.labels,
+                "enabled": source.enabled,
+            }
+            for source in log_sources
+        ],
+        "metric_targets": [
+            {
+                "id": str(target.id),
+                "job_name": target.job_name,
+                "target": target.target,
+                "labels": target.labels,
+                "enabled": target.enabled,
+            }
+            for target in metric_targets
+        ],
+        "runtime_settings": _runtime_settings_map(db),
+    }
+
+
+def enqueue_grafana_sync_for_environment(
+    db: Session,
+    *,
+    application_id: uuid.UUID,
+    environment_id: uuid.UUID,
+    dry_run: bool = True,
+    force: bool = False,
+) -> tuple[ProvisioningTask, bool]:
+    application = db.get(Application, application_id)
+    environment = db.get(Environment, environment_id)
+    if application is None or environment is None:
+        raise ValueError("application/environment must exist to enqueue grafana sync")
+
+    payload = {
+        "application_id": str(application_id),
+        "environment_id": str(environment_id),
+        "application_slug": application.slug,
+        "environment_name": environment.name,
+        "dry_run": dry_run,
+    }
+    return enqueue_task(
+        db,
+        task_type="grafana_sync",
+        target_system="grafana",
+        payload=payload,
+        force=force,
+    )
+
+
+def enqueue_observability_sync_for_environment(
+    db: Session,
+    *,
+    application_id: uuid.UUID,
+    environment_id: uuid.UUID,
+    dry_run: bool = True,
+    force: bool = False,
+) -> tuple[ProvisioningTask, bool]:
+    application = db.get(Application, application_id)
+    environment = db.get(Environment, environment_id)
+    if application is None or environment is None:
+        raise ValueError("application/environment must exist to enqueue observability sync")
+
+    payload = _build_observability_payload(
+        db,
+        application=application,
+        environment=environment,
+        dry_run=dry_run,
+    )
+    return enqueue_task(
+        db,
+        task_type="observability_sync",
+        target_system="observability",
+        payload=payload,
+        force=force,
+    )

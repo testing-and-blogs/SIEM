@@ -8,8 +8,15 @@ This package is the initial Next.js/React admin shell for the SIEM control plane
 - Shared application shell and navigation.
 - API-connected pages:
   - `/applications`
+  - `/applications/[id]`
   - `/settings`
   - `/audit`
+- Token-based sign-in page (`/login`) and middleware route protection.
+- Server actions for:
+  - login/logout
+  - create/delete applications
+  - create/update/delete environments
+  - patch runtime settings
 - Production Dockerfile with standalone Next.js output.
 
 ## Local Run

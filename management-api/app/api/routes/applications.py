@@ -16,6 +16,10 @@ from app.models.environment import Environment
 from app.schemas.application import ApplicationCreate, ApplicationOut, ApplicationUpdate
 from app.schemas.environment import EnvironmentCreate, EnvironmentOut
 from app.services.audit import record_audit_event
+from app.services.provisioning import (
+    enqueue_grafana_sync_for_environment,
+    enqueue_observability_sync_for_environment,
+)
 
 router = APIRouter(tags=["applications"])
 
@@ -197,6 +201,39 @@ def create_environment_for_application(
             detail="Environment name already exists for this application",
         ) from exc
 
+    provisioning_notes: list[str] = []
+    try:
+        provisioning_task, provisioning_created = enqueue_grafana_sync_for_environment(
+            db,
+            application_id=application_id,
+            environment_id=env.id,
+            dry_run=True,
+            force=False,
+        )
+        provisioning_notes.append(
+            f"grafana task {provisioning_task.id} created"
+            if provisioning_created
+            else f"grafana task {provisioning_task.id} reused"
+        )
+    except Exception as exc:
+        provisioning_notes.append(f"grafana task enqueue failed: {exc}")
+
+    try:
+        observability_task, observability_created = enqueue_observability_sync_for_environment(
+            db,
+            application_id=application_id,
+            environment_id=env.id,
+            dry_run=True,
+            force=False,
+        )
+        provisioning_notes.append(
+            f"observability task {observability_task.id} created"
+            if observability_created
+            else f"observability task {observability_task.id} reused"
+        )
+    except Exception as exc:
+        provisioning_notes.append(f"observability task enqueue failed: {exc}")
+
     record_audit_event(
         db,
         actor=get_actor(principal),
@@ -204,6 +241,7 @@ def create_environment_for_application(
         resource_type="environment",
         resource_id=str(env.id),
         after=jsonable_encoder(EnvironmentOut.model_validate(env)),
+        message="; ".join(provisioning_notes) if provisioning_notes else None,
     )
     db.commit()
     db.refresh(env)

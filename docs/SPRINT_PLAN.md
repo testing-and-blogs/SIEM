@@ -15,9 +15,9 @@
 | Sprint 2 | Identity and SSO foundation | Done |
 | Sprint 3 | Management API core | Done |
 | Sprint 4 | Application and RBAC APIs | Done |
-| Sprint 5 | Management UI core | In Progress |
-| Sprint 6 | Grafana provisioning | Not Started |
-| Sprint 7 | Loki, Prometheus, and Alloy provisioning | Not Started |
+| Sprint 5 | Management UI core | Done |
+| Sprint 6 | Grafana provisioning | In Progress |
+| Sprint 7 | Loki, Prometheus, and Alloy provisioning | In Progress |
 | Sprint 8 | Wazuh SIEM integration | Not Started |
 | Sprint 9 | Backup and restore | Not Started |
 | Sprint 10 | Production hardening | Not Started |
@@ -106,13 +106,19 @@ Completed in repository:
 - Deliverables: usable admin portal shell.
 - Dependencies: Sprint 4.
 - Acceptance: UI manages core records through the API.
-- Status: In Progress
+- Status: Done
 
-Current step:
+Completed in repository:
 
 - Next.js/React management UI shell scaffold created.
-- Navigation and foundational layout added.
-- API-connected pages added for applications, runtime settings, and audit events.
+- Token-based login page and auth middleware guard added.
+- Protected session workflow with sign-out action added.
+- Application management UI supports:
+  - create/delete applications
+  - application detail view
+  - environment create/update/delete
+- Runtime settings UI supports patch updates through form actions.
+- Audit events and settings views are API-connected.
 - Docker build and compose wiring added for management-ui service.
 
 ## Sprint 6: Grafana Provisioning
@@ -121,7 +127,17 @@ Current step:
 - Deliverables: idempotent Grafana provisioning worker.
 - Dependencies: Sprint 4.
 - Acceptance: application/environment creation provisions Grafana assets.
-- Status: Not Started
+- Status: In Progress
+
+Current step:
+
+- Added provisioning task API surface:
+  - `POST /api/provisioning/run`
+  - `GET /api/provisioning/tasks`
+  - `GET /api/provisioning/tasks/{id}`
+- Added Grafana provisioner worker stub with deterministic folder/team/permission planning.
+- Added idempotency-key support to provisioning tasks.
+- Environment creation now enqueues Grafana sync provisioning tasks.
 
 ## Sprint 7: Loki, Prometheus, And Alloy Provisioning
 
@@ -129,7 +145,19 @@ Current step:
 - Deliverables: dynamic logs and metrics onboarding.
 - Dependencies: Sprint 6.
 - Acceptance: log and metric sources can be configured and verified.
-- Status: Not Started
+- Status: In Progress
+
+Current step:
+
+- Added observability provisioning target support:
+  - `target_system=observability`
+  - `task_type=observability_sync`
+- Added observability provisioner worker stub with deterministic generation for:
+  - Loki label conventions
+  - Alloy scrape plan preview from active log sources
+  - Prometheus file_sd target preview from active metric targets
+- Environment, log source, and metric target writes now enqueue observability sync tasks.
+- Extended smoke checks to execute and validate observability provisioning flow.
 
 ## Sprint 8: Wazuh SIEM Integration
 

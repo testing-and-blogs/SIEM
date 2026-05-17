@@ -6,6 +6,7 @@ from app.schemas.environment import EnvironmentCreate, EnvironmentOut, Environme
 from app.schemas.log_source import LogSourceCreate, LogSourceOut, LogSourceUpdate
 from app.schemas.metric_target import MetricTargetCreate, MetricTargetOut, MetricTargetUpdate
 from app.schemas.pagination import PaginatedResponse
+from app.schemas.provisioning import ProvisioningRunRequest, ProvisioningRunResponse, ProvisioningTaskOut
 from app.schemas.role_binding import RoleBindingCreate, RoleBindingOut, RoleBindingUpdate
 from app.schemas.runtime_setting import RuntimeSettingItem, RuntimeSettingOut, RuntimeSettingsPatch
 
@@ -24,6 +25,9 @@ __all__ = [
     "MetricTargetOut",
     "MetricTargetUpdate",
     "PaginatedResponse",
+    "ProvisioningRunRequest",
+    "ProvisioningRunResponse",
+    "ProvisioningTaskOut",
     "RoleBindingCreate",
     "RoleBindingOut",
     "RoleBindingUpdate",

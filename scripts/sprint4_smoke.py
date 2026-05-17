@@ -57,6 +57,22 @@ def main() -> None:
     expect_status(create_env, 201, "create environment")
     environment_id = create_env.json()["id"]
 
+    run_provisioning = client.post(
+        "/api/provisioning/run",
+        json={
+            "target_system": "grafana",
+            "task_type": "grafana_sync",
+            "application_id": application_id,
+            "environment_id": environment_id,
+            "dry_run": True,
+            "execute_now": True,
+        },
+    )
+    expect_status(run_provisioning, 202, "run provisioning")
+    provisioning_task = run_provisioning.json().get("task", {})
+    if provisioning_task.get("status") != "succeeded":
+        fail(f"Expected provisioning task succeeded, found {provisioning_task.get('status')}")
+
     create_rb = client.post(
         "/api/role-bindings",
         json={
@@ -98,6 +114,22 @@ def main() -> None:
     expect_status(create_metric_target, 201, "create metric target")
     metric_target_id = create_metric_target.json()["id"]
 
+    run_observability_provisioning = client.post(
+        "/api/provisioning/run",
+        json={
+            "target_system": "observability",
+            "task_type": "observability_sync",
+            "application_id": application_id,
+            "environment_id": environment_id,
+            "dry_run": True,
+            "execute_now": True,
+        },
+    )
+    expect_status(run_observability_provisioning, 202, "run observability provisioning")
+    observability_task = run_observability_provisioning.json().get("task", {})
+    if observability_task.get("status") != "succeeded":
+        fail(f"Expected observability provisioning succeeded, found {observability_task.get('status')}")
+
     update_app = client.patch(f"/api/applications/{application_id}", json={"name": "HRMS Platform"})
     expect_status(update_app, 200, "update application")
 
@@ -135,6 +167,11 @@ def main() -> None:
     if list_audit.json().get("total", 0) < 10:
         fail("Expected audit events to be recorded for write operations")
 
+    list_provisioning = client.get("/api/provisioning/tasks")
+    expect_status(list_provisioning, 200, "list provisioning tasks")
+    if list_provisioning.json().get("total", 0) < 2:
+        fail("Expected at least two provisioning tasks")
+
     list_log_sources = client.get("/api/log-sources")
     expect_status(list_log_sources, 200, "list log sources")
     if list_log_sources.json().get("total", 0) < 1:
@@ -169,7 +206,7 @@ def main() -> None:
     if event_count < 16:
         fail(f"Expected at least 16 audit events, found {event_count}")
 
-    print("[PASS] Sprint 4 CRUD + audit smoke checks succeeded")
+    print("[PASS] Sprint 4/6/7 smoke checks succeeded")
 
 
 if __name__ == "__main__":

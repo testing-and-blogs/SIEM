@@ -14,6 +14,7 @@ from app.db.session import get_db
 from app.models.log_source import LogSource
 from app.schemas.log_source import LogSourceCreate, LogSourceOut, LogSourceUpdate
 from app.services.audit import record_audit_event
+from app.services.provisioning import enqueue_observability_sync_for_environment
 
 router = APIRouter(tags=["log-sources"])
 
@@ -73,6 +74,23 @@ def create_log_source(
         db.rollback()
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Unable to create log source") from exc
 
+    provisioning_note = None
+    try:
+        task, created = enqueue_observability_sync_for_environment(
+            db,
+            application_id=source.application_id,
+            environment_id=source.environment_id,
+            dry_run=True,
+            force=False,
+        )
+        provisioning_note = (
+            f"observability task {task.id} created"
+            if created
+            else f"observability task {task.id} reused"
+        )
+    except Exception as exc:
+        provisioning_note = f"observability task enqueue failed: {exc}"
+
     record_audit_event(
         db,
         actor=get_actor(principal),
@@ -80,6 +98,7 @@ def create_log_source(
         resource_type="log_source",
         resource_id=str(source.id),
         after=jsonable_encoder(LogSourceOut.model_validate(source)),
+        message=provisioning_note,
     )
     db.commit()
     db.refresh(source)
@@ -125,6 +144,23 @@ def update_log_source(
         db.rollback()
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Unable to update log source") from exc
 
+    provisioning_note = None
+    try:
+        task, created = enqueue_observability_sync_for_environment(
+            db,
+            application_id=source.application_id,
+            environment_id=source.environment_id,
+            dry_run=True,
+            force=False,
+        )
+        provisioning_note = (
+            f"observability task {task.id} created"
+            if created
+            else f"observability task {task.id} reused"
+        )
+    except Exception as exc:
+        provisioning_note = f"observability task enqueue failed: {exc}"
+
     record_audit_event(
         db,
         actor=get_actor(principal),
@@ -133,6 +169,7 @@ def update_log_source(
         resource_id=str(source.id),
         before=before,
         after=jsonable_encoder(LogSourceOut.model_validate(source)),
+        message=provisioning_note,
     )
     db.commit()
     db.refresh(source)
@@ -150,7 +187,27 @@ def delete_log_source(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Log source not found")
 
     before = jsonable_encoder(LogSourceOut.model_validate(source))
+    provisioning_note = None
+    application_id = source.application_id
+    environment_id = source.environment_id
     db.delete(source)
+
+    try:
+        task, created = enqueue_observability_sync_for_environment(
+            db,
+            application_id=application_id,
+            environment_id=environment_id,
+            dry_run=True,
+            force=False,
+        )
+        provisioning_note = (
+            f"observability task {task.id} created"
+            if created
+            else f"observability task {task.id} reused"
+        )
+    except Exception as exc:
+        provisioning_note = f"observability task enqueue failed: {exc}"
+
     record_audit_event(
         db,
         actor=get_actor(principal),
@@ -158,6 +215,7 @@ def delete_log_source(
         resource_type="log_source",
         resource_id=str(log_source_id),
         before=before,
+        message=provisioning_note,
     )
     db.commit()
     return None

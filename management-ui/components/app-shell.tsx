@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { ReactNode } from "react";
 
+import { logoutAction } from "../app/actions/auth";
+import { getSessionDisplayUser } from "../lib/session";
+
 const links = [
   { href: "/", label: "Overview" },
   { href: "/applications", label: "Applications" },
@@ -9,6 +12,8 @@ const links = [
 ];
 
 export function AppShell({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
+  const user = getSessionDisplayUser();
+
   return (
     <div className="page">
       <header className="topbar">
@@ -23,6 +28,12 @@ export function AppShell({ title, subtitle, children }: { title: string; subtitl
               {link.label}
             </Link>
           ))}
+          <span className="user-pill">{user}</span>
+          <form action={logoutAction}>
+            <button type="submit" className="ghost-btn">
+              Sign out
+            </button>
+          </form>
         </nav>
       </header>
       <main className="content">{children}</main>

@@ -14,6 +14,7 @@ from app.db.session import get_db
 from app.models.metric_target import MetricTarget
 from app.schemas.metric_target import MetricTargetCreate, MetricTargetOut, MetricTargetUpdate
 from app.services.audit import record_audit_event
+from app.services.provisioning import enqueue_observability_sync_for_environment
 
 router = APIRouter(tags=["metric-targets"])
 
@@ -72,6 +73,23 @@ def create_metric_target(
         db.rollback()
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Unable to create metric target") from exc
 
+    provisioning_note = None
+    try:
+        task, created = enqueue_observability_sync_for_environment(
+            db,
+            application_id=target.application_id,
+            environment_id=target.environment_id,
+            dry_run=True,
+            force=False,
+        )
+        provisioning_note = (
+            f"observability task {task.id} created"
+            if created
+            else f"observability task {task.id} reused"
+        )
+    except Exception as exc:
+        provisioning_note = f"observability task enqueue failed: {exc}"
+
     record_audit_event(
         db,
         actor=get_actor(principal),
@@ -79,6 +97,7 @@ def create_metric_target(
         resource_type="metric_target",
         resource_id=str(target.id),
         after=jsonable_encoder(MetricTargetOut.model_validate(target)),
+        message=provisioning_note,
     )
     db.commit()
     db.refresh(target)
@@ -124,6 +143,23 @@ def update_metric_target(
         db.rollback()
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Unable to update metric target") from exc
 
+    provisioning_note = None
+    try:
+        task, created = enqueue_observability_sync_for_environment(
+            db,
+            application_id=target.application_id,
+            environment_id=target.environment_id,
+            dry_run=True,
+            force=False,
+        )
+        provisioning_note = (
+            f"observability task {task.id} created"
+            if created
+            else f"observability task {task.id} reused"
+        )
+    except Exception as exc:
+        provisioning_note = f"observability task enqueue failed: {exc}"
+
     record_audit_event(
         db,
         actor=get_actor(principal),
@@ -132,6 +168,7 @@ def update_metric_target(
         resource_id=str(target.id),
         before=before,
         after=jsonable_encoder(MetricTargetOut.model_validate(target)),
+        message=provisioning_note,
     )
     db.commit()
     db.refresh(target)
@@ -149,7 +186,27 @@ def delete_metric_target(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Metric target not found")
 
     before = jsonable_encoder(MetricTargetOut.model_validate(target))
+    provisioning_note = None
+    application_id = target.application_id
+    environment_id = target.environment_id
     db.delete(target)
+
+    try:
+        task, created = enqueue_observability_sync_for_environment(
+            db,
+            application_id=application_id,
+            environment_id=environment_id,
+            dry_run=True,
+            force=False,
+        )
+        provisioning_note = (
+            f"observability task {task.id} created"
+            if created
+            else f"observability task {task.id} reused"
+        )
+    except Exception as exc:
+        provisioning_note = f"observability task enqueue failed: {exc}"
+
     record_audit_event(
         db,
         actor=get_actor(principal),
@@ -157,6 +214,7 @@ def delete_metric_target(
         resource_type="metric_target",
         resource_id=str(metric_target_id),
         before=before,
+        message=provisioning_note,
     )
     db.commit()
     return None

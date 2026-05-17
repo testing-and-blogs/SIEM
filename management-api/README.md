@@ -44,6 +44,12 @@ This service is the FastAPI control plane for onboarding, RBAC orchestration, pr
   - `PATCH /api/runtime-settings`
 - Audit events:
   - `GET /api/audit-events`
+- Provisioning:
+  - `POST /api/provisioning/run`
+  - `GET /api/provisioning/tasks`
+  - `GET /api/provisioning/tasks/{id}`
+  - supported `target_system`: `grafana`, `observability`
+  - supported `task_type`: `grafana_sync`, `observability_sync`
 
 ## Local Dev (Without Docker)
 

@@ -1,25 +1,55 @@
+import { patchRuntimeSettingsAction } from "../actions/management";
 import { AppShell } from "../../components/app-shell";
 import { getRuntimeSettings } from "../../lib/api";
 
-export default async function SettingsPage() {
-  let items: Array<{ id: string; key: string; value: unknown; description: string | null }> = [];
-  let error: string | null = null;
+type SettingsPageProps = {
+  searchParams?: {
+    message?: string;
+    error?: string;
+  };
+};
 
-  try {
-    const response = await getRuntimeSettings();
-    items = response.items;
-  } catch (err) {
-    error = err instanceof Error ? err.message : "Failed to fetch runtime settings";
+function decode(value: string | undefined): string | null {
+  if (!value) {
+    return null;
   }
+  return decodeURIComponent(value);
+}
+
+export default async function SettingsPage({ searchParams }: SettingsPageProps) {
+  const message = decode(searchParams?.message);
+  const actionError = decode(searchParams?.error);
+  const response = await getRuntimeSettings();
+  const items = response.items;
 
   return (
     <AppShell
       title="Runtime Settings"
       subtitle="Mutable platform configuration controlled through Management API"
     >
-      {error ? (
-        <div className="empty">{error}</div>
-      ) : items.length === 0 ? (
+      <section className="card">
+        <h2>Update or add setting</h2>
+        <form action={patchRuntimeSettingsAction} className="form-grid">
+          <label>
+            Key
+            <input name="key" required placeholder="loki_retention" />
+          </label>
+          <label>
+            Value (JSON or plain text)
+            <input name="value" required placeholder="30d or {&quot;days&quot;:30}" />
+          </label>
+          <label className="full">
+            Description
+            <input name="description" placeholder="Retention period for Loki logs" />
+          </label>
+          <button type="submit">Apply</button>
+        </form>
+      </section>
+
+      {message ? <div className="banner ok">{message}</div> : null}
+      {actionError ? <div className="banner err">{actionError}</div> : null}
+
+      {items.length === 0 ? (
         <div className="empty">No runtime settings configured yet.</div>
       ) : (
         <div className="table-wrap">

@@ -20,7 +20,7 @@
 | Sprint 7 | Loki, Prometheus, and Alloy provisioning | In Progress |
 | Sprint 8 | Wazuh SIEM integration | In Progress |
 | Sprint 9 | Backup and restore | In Progress |
-| Sprint 10 | Production hardening | Not Started |
+| Sprint 10 | Production hardening | In Progress |
 | Sprint 11 | End-to-end release candidate | Not Started |
 
 ## Sprint 0: Documentation Completion
@@ -206,7 +206,20 @@ Current step:
 - Deliverables: production readiness package.
 - Dependencies: Sprint 9.
 - Acceptance: readiness checklist passes for single-host deployment.
-- Status: Not Started
+- Status: In Progress
+
+Current step:
+
+- Added hardening provisioning target support:
+  - `target_system=hardening`
+  - `task_type=hardening_sync`
+- Added production hardening provisioner worker stub with deterministic generation for:
+  - access mode and TLS plan
+  - host hardening checklist
+  - service resource profile defaults
+  - readiness and stack monitoring checks
+- Environment creation now enqueues hardening sync provisioning tasks.
+- Extended smoke checks to execute and validate hardening provisioning flow.
 
 ## Sprint 11: End-To-End Release Candidate
 

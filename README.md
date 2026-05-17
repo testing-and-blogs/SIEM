@@ -39,6 +39,7 @@ Current stage is active implementation:
 - Sprint 7 (Loki, Prometheus, and Alloy provisioning): in progress.
 - Sprint 8 (Wazuh SIEM integration): in progress.
 - Sprint 9 (Backup and restore): in progress.
+- Sprint 10 (Production hardening): in progress.
 
 ## Phase 2 Bootstrap (Now Added)
 
@@ -130,6 +131,18 @@ powershell -ExecutionPolicy Bypass -File .\scripts\healthcheck.ps1
   - encryption/retention/schedule plan from runtime settings
   - restore order and validation checks
 - Environment creation now enqueues backup sync provisioning tasks
+
+## Sprint 10 Production Hardening Provisioning (In Progress)
+
+- Provisioning API now supports hardening sync runs:
+  - `target_system=hardening`
+  - `task_type=hardening_sync`
+- Production hardening provisioner worker stub added to generate deterministic:
+  - access mode and TLS hardening plan
+  - host hardening checklist
+  - service resource profile defaults
+  - readiness and monitoring checks
+- Environment creation now enqueues hardening sync provisioning tasks
 
 ## Documentation Index
 

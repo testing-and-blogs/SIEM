@@ -8,8 +8,10 @@ from pydantic import BaseModel, ConfigDict, Field
 
 
 class ProvisioningRunRequest(BaseModel):
-    target_system: Literal["grafana", "observability", "wazuh", "backup"] = "grafana"
-    task_type: Literal["grafana_sync", "observability_sync", "wazuh_sync", "backup_sync"] = "grafana_sync"
+    target_system: Literal["grafana", "observability", "wazuh", "backup", "hardening"] = "grafana"
+    task_type: Literal["grafana_sync", "observability_sync", "wazuh_sync", "backup_sync", "hardening_sync"] = (
+        "grafana_sync"
+    )
     application_id: uuid.UUID
     environment_id: uuid.UUID
     dry_run: bool = True

@@ -19,6 +19,7 @@ from app.services.audit import record_audit_event
 from app.services.provisioning import (
     enqueue_backup_sync_for_environment,
     enqueue_grafana_sync_for_environment,
+    enqueue_hardening_sync_for_environment,
     enqueue_observability_sync_for_environment,
     enqueue_wazuh_sync_for_environment,
 )
@@ -267,6 +268,22 @@ def create_environment_for_application(
         )
     except Exception as exc:
         provisioning_notes.append(f"backup task enqueue failed: {exc}")
+
+    try:
+        hardening_task, hardening_created = enqueue_hardening_sync_for_environment(
+            db,
+            application_id=application_id,
+            environment_id=env.id,
+            dry_run=True,
+            force=False,
+        )
+        provisioning_notes.append(
+            f"hardening task {hardening_task.id} created"
+            if hardening_created
+            else f"hardening task {hardening_task.id} reused"
+        )
+    except Exception as exc:
+        provisioning_notes.append(f"hardening task enqueue failed: {exc}")
 
     record_audit_event(
         db,

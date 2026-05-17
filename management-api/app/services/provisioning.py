@@ -17,6 +17,7 @@ from app.models.role_binding import RoleBinding
 from app.models.runtime_setting import RuntimeSetting
 from app.services.backup_restore_provisioner import BackupRestoreProvisioner
 from app.services.grafana_provisioner import GrafanaProvisioner
+from app.services.hardening_provisioner import ProductionHardeningProvisioner
 from app.services.observability_provisioner import ObservabilityProvisioner
 from app.services.wazuh_provisioner import WazuhProvisioner
 
@@ -24,6 +25,7 @@ _ACTIVE_STATUSES = {"pending", "running", "succeeded"}
 _OBSERVABILITY_RUNTIME_KEYS = {"loki_retention", "prometheus_retention"}
 _WAZUH_RUNTIME_KEYS = {"wazuh_index_retention"}
 _BACKUP_RUNTIME_KEYS = {"backup_retention", "backup_schedule", "backup_encryption_mode"}
+_HARDENING_RUNTIME_KEYS = {"access_mode", "tls_mode", "resource_profile", "readiness_profile"}
 
 
 def _canonical_json(payload: dict[str, Any]) -> str:
@@ -94,6 +96,8 @@ def execute_task(db: Session, task: ProvisioningTask) -> ProvisioningTask:
             result = WazuhProvisioner().run(task.payload or {})
         elif task.target_system == "backup":
             result = BackupRestoreProvisioner().run(task.payload or {})
+        elif task.target_system == "hardening":
+            result = ProductionHardeningProvisioner().run(task.payload or {})
         else:
             raise ValueError(f"Unsupported target_system={task.target_system}")
 
@@ -113,7 +117,14 @@ def _runtime_settings_map(db: Session) -> dict[str, Any]:
     items = (
         db.execute(
             select(RuntimeSetting).where(
-                RuntimeSetting.key.in_(list(_OBSERVABILITY_RUNTIME_KEYS | _WAZUH_RUNTIME_KEYS | _BACKUP_RUNTIME_KEYS))
+                RuntimeSetting.key.in_(
+                    list(
+                        _OBSERVABILITY_RUNTIME_KEYS
+                        | _WAZUH_RUNTIME_KEYS
+                        | _BACKUP_RUNTIME_KEYS
+                        | _HARDENING_RUNTIME_KEYS
+                    )
+                )
             )
         )
         .scalars()
@@ -333,6 +344,36 @@ def enqueue_backup_sync_for_environment(
         db,
         task_type="backup_sync",
         target_system="backup",
+        payload=payload,
+        force=force,
+    )
+
+
+def enqueue_hardening_sync_for_environment(
+    db: Session,
+    *,
+    application_id: uuid.UUID,
+    environment_id: uuid.UUID,
+    dry_run: bool = True,
+    force: bool = False,
+) -> tuple[ProvisioningTask, bool]:
+    application = db.get(Application, application_id)
+    environment = db.get(Environment, environment_id)
+    if application is None or environment is None:
+        raise ValueError("application/environment must exist to enqueue hardening sync")
+
+    payload = {
+        "application_id": str(application.id),
+        "environment_id": str(environment.id),
+        "application_slug": application.slug,
+        "environment_name": environment.name,
+        "dry_run": dry_run,
+        "runtime_settings": _runtime_settings_map(db),
+    }
+    return enqueue_task(
+        db,
+        task_type="hardening_sync",
+        target_system="hardening",
         payload=payload,
         force=force,
     )

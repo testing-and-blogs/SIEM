@@ -30,6 +30,32 @@ The target platform provides centralized application logs, infrastructure metric
 
 This stage is documentation and repository foundation only. No application services are implemented yet. Development should start only after the documentation is reviewed and accepted.
 
+## Phase 2 Bootstrap (Now Added)
+
+Initial Docker foundation scaffolding is now present:
+
+- Compose stack with profiles in `compose/docker-compose.yml`.
+- Baseline Nginx, Loki, Prometheus, Alloy, and Grafana provisioning configs.
+- Helper scripts:
+  - `scripts/validate.ps1`
+  - `scripts/up.ps1`
+  - `scripts/healthcheck.ps1`
+
+Use:
+
+```powershell
+pwsh ./scripts/validate.ps1
+pwsh ./scripts/up.ps1 -Profiles core
+pwsh ./scripts/up.ps1 -Profiles core,observability
+pwsh ./scripts/healthcheck.ps1
+```
+
+## Sprint 2 Identity Foundation (Now Added)
+
+- Importable Keycloak realm baseline at `keycloak/realm/siem-platform-realm.json`
+- Core platform roles, baseline group hierarchy, and OIDC clients for Management UI/API, Grafana, and Wazuh
+- Compose wiring to auto-import realm on Keycloak startup
+
 ## Documentation Index
 
 - [Project Idea](docs/PROJECT_IDEA.md)

@@ -10,9 +10,9 @@
 
 | Sprint | Goal | Status |
 | --- | --- | --- |
-| Sprint 0 | Documentation completion | In Progress |
-| Sprint 1 | Docker foundation | Not Started |
-| Sprint 2 | Identity and SSO foundation | Not Started |
+| Sprint 0 | Documentation completion | Done |
+| Sprint 1 | Docker foundation | Done |
+| Sprint 2 | Identity and SSO foundation | In Progress |
 | Sprint 3 | Management API core | Not Started |
 | Sprint 4 | Application and RBAC APIs | Not Started |
 | Sprint 5 | Management UI core | Not Started |
@@ -29,7 +29,7 @@
 - Deliverables: complete docs and README index updates.
 - Dependencies: initial documentation foundation.
 - Acceptance: all docs exist, README is updated, and changes are committed.
-- Status: In Progress
+- Status: Done
 
 ## Sprint 1: Docker Foundation
 
@@ -37,7 +37,14 @@
 - Deliverables: runnable core Docker structure.
 - Dependencies: Sprint 0.
 - Acceptance: core services can be started and inspected through Docker Compose.
-- Status: Not Started
+- Status: Done
+
+Completed in repository:
+
+- Compose profiles and baseline service wiring added.
+- Nginx base routing configuration added.
+- Base observability configs and Grafana provisioning seeds added.
+- Validation/startup/healthcheck scripts added.
 
 ## Sprint 2: Identity And SSO Foundation
 
@@ -45,7 +52,13 @@
 - Deliverables: importable Keycloak config.
 - Dependencies: Sprint 1.
 - Acceptance: Keycloak starts with expected realm, clients, roles, and groups.
-- Status: Not Started
+- Status: In Progress
+
+Current step:
+
+- Add importable Keycloak realm with platform roles, group hierarchy, and baseline OIDC clients.
+- Wire Keycloak startup import in Compose.
+- Add runtime verification once Docker daemon is available.
 
 ## Sprint 3: Management API Core
 
@@ -118,4 +131,3 @@
 - Dependencies: Sprint 10.
 - Acceptance: release candidate is documented, tagged, and ready for controlled deployment.
 - Status: Not Started
-

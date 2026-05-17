@@ -1,0 +1,227 @@
+{
+  "realm": "siem-platform",
+  "enabled": true,
+  "displayName": "SIEM Platform",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "rememberMe": true,
+  "verifyEmail": false,
+  "resetPasswordAllowed": true,
+  "editUsernameAllowed": false,
+  "sslRequired": "external",
+  "roles": {
+    "realm": [
+      {
+        "name": "super-admin",
+        "description": "Full platform access"
+      },
+      {
+        "name": "monitoring-admin",
+        "description": "Observability administration"
+      },
+      {
+        "name": "security-analyst",
+        "description": "SIEM and security investigation access"
+      },
+      {
+        "name": "application-admin",
+        "description": "Application scoped administration"
+      },
+      {
+        "name": "developer",
+        "description": "Application scoped developer access"
+      },
+      {
+        "name": "viewer",
+        "description": "Application scoped read-only access"
+      }
+    ]
+  },
+  "groups": [
+    {
+      "name": "platform",
+      "subGroups": [
+        {
+          "name": "super-admins"
+        },
+        {
+          "name": "monitoring-admins"
+        },
+        {
+          "name": "security-analysts"
+        }
+      ]
+    },
+    {
+      "name": "apps",
+      "subGroups": [
+        {
+          "name": "_template",
+          "subGroups": [
+            {
+              "name": "local",
+              "subGroups": [
+                {
+                  "name": "admins"
+                },
+                {
+                  "name": "developers"
+                },
+                {
+                  "name": "viewers"
+                }
+              ]
+            },
+            {
+              "name": "dev",
+              "subGroups": [
+                {
+                  "name": "admins"
+                },
+                {
+                  "name": "developers"
+                },
+                {
+                  "name": "viewers"
+                }
+              ]
+            },
+            {
+              "name": "staging",
+              "subGroups": [
+                {
+                  "name": "admins"
+                },
+                {
+                  "name": "developers"
+                },
+                {
+                  "name": "viewers"
+                }
+              ]
+            },
+            {
+              "name": "production",
+              "subGroups": [
+                {
+                  "name": "admins"
+                },
+                {
+                  "name": "developers"
+                },
+                {
+                  "name": "viewers"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "management-ui",
+      "name": "Management UI",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "http://localhost/*",
+        "http://localhost:3001/*"
+      ],
+      "webOrigins": [
+        "+"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "+"
+      },
+      "protocolMappers": [
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "consentRequired": false,
+          "config": {
+            "full.path": "true",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "groups",
+            "userinfo.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "management-api",
+      "name": "Management API",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "change-me-management-api-client-secret",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false
+    },
+    {
+      "clientId": "grafana",
+      "name": "Grafana",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "change-me",
+      "serviceAccountsEnabled": false,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "http://localhost/grafana/*",
+        "http://grafana:3000/login/generic_oauth"
+      ],
+      "webOrigins": [
+        "+"
+      ],
+      "attributes": {
+        "post.logout.redirect.uris": "+"
+      },
+      "protocolMappers": [
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "consentRequired": false,
+          "config": {
+            "full.path": "true",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "groups",
+            "userinfo.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "wazuh",
+      "name": "Wazuh Dashboard",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "change-me",
+      "serviceAccountsEnabled": false,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "http://localhost/siem/*"
+      ],
+      "webOrigins": [
+        "+"
+      ],
+      "attributes": {
+        "post.logout.redirect.uris": "+"
+      }
+    }
+  ]
+}

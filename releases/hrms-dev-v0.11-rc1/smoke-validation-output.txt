@@ -1,0 +1,4 @@
+release_tag=v0.11-rc1
+gate_profile=strict
+gate_decision=pass
+blocking_reasons_count=0

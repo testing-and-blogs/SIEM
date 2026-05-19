@@ -1,0 +1,86 @@
+{
+  "gate": {
+    "blocking_reasons": [],
+    "decision": "pass",
+    "profile": "strict",
+    "required_targets": [
+      "grafana",
+      "observability",
+      "wazuh",
+      "backup",
+      "hardening"
+    ]
+  },
+  "inventory": {
+    "log_sources": 1,
+    "metric_targets": 1,
+    "role_bindings": 1
+  },
+  "provisioning_status_snapshot": {
+    "backup": {
+      "failed_count": 0,
+      "last_error": null,
+      "pending_count": 0,
+      "running_count": 0,
+      "status": "succeeded",
+      "succeeded_count": 1,
+      "task_id": "e56ed942-6b30-47df-9b36-315c16f7f133",
+      "updated_at": "2026-05-19T09:28:27"
+    },
+    "grafana": {
+      "failed_count": 0,
+      "last_error": null,
+      "pending_count": 1,
+      "running_count": 0,
+      "status": "succeeded_with_pending",
+      "succeeded_count": 1,
+      "task_id": "83b86556-47f9-494e-8851-d76ccb8d31df",
+      "updated_at": "2026-05-19T09:28:27"
+    },
+    "hardening": {
+      "failed_count": 0,
+      "last_error": null,
+      "pending_count": 0,
+      "running_count": 0,
+      "status": "succeeded",
+      "succeeded_count": 1,
+      "task_id": "7e2de6b4-5042-410c-9458-7d1077cb3e77",
+      "updated_at": "2026-05-19T09:28:27"
+    },
+    "observability": {
+      "failed_count": 0,
+      "last_error": null,
+      "pending_count": 2,
+      "running_count": 0,
+      "status": "succeeded_with_pending",
+      "succeeded_count": 1,
+      "task_id": "30e404a7-9c7d-47bd-89e3-9fbf45c60040",
+      "updated_at": "2026-05-19T09:28:27"
+    },
+    "release": {
+      "failed_count": 0,
+      "last_error": null,
+      "pending_count": 1,
+      "running_count": 0,
+      "status": "pending",
+      "succeeded_count": 0,
+      "task_id": "aea2730d-c4a8-4b30-8321-ebe7b8037713",
+      "updated_at": "2026-05-19T09:28:27"
+    },
+    "wazuh": {
+      "failed_count": 0,
+      "last_error": null,
+      "pending_count": 1,
+      "running_count": 0,
+      "status": "succeeded_with_pending",
+      "succeeded_count": 1,
+      "task_id": "70fcc1d2-8b81-4ca0-b4fc-a9291a22cb59",
+      "updated_at": "2026-05-19T09:28:27"
+    }
+  },
+  "scope": {
+    "application": "hrms",
+    "environment": "dev",
+    "release_tag": "v0.11-rc1"
+  }
+}

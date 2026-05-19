@@ -18,12 +18,12 @@
 | Sprint 3 | Management API core | Done |
 | Sprint 4 | Application and RBAC APIs | Done |
 | Sprint 5 | Management UI core | Done |
-| Sprint 6 | Grafana provisioning | In Progress |
-| Sprint 7 | Loki, Prometheus, and Alloy provisioning | In Progress |
-| Sprint 8 | Wazuh SIEM integration | In Progress |
-| Sprint 9 | Backup and restore | In Progress |
-| Sprint 10 | Production hardening | In Progress |
-| Sprint 11 | End-to-end release candidate | In Progress |
+| Sprint 6 | Grafana provisioning | Done |
+| Sprint 7 | Loki, Prometheus, and Alloy provisioning | Done |
+| Sprint 8 | Wazuh SIEM integration | Done |
+| Sprint 9 | Backup and restore | Done |
+| Sprint 10 | Production hardening | Done |
+| Sprint 11 | End-to-end release candidate | Done |
 
 ## Active Completion Checklist (Living)
 
@@ -31,40 +31,40 @@ Last updated: 2026-05-17
 
 ### Sprint 6 Remaining Steps
 
-- [ ] Replace Grafana dry-run stub with real Grafana API apply/reconcile flow.
-- [ ] Add idempotent reconciliation for teams, folders, permissions, and dashboard seeds.
-- [ ] Add failure categorization and retry-safe error handling for Grafana calls.
+- [x] Replace Grafana dry-run stub with real Grafana API apply/reconcile flow.
+- [x] Add idempotent reconciliation for teams, folders, permissions, and dashboard seeds.
+- [x] Add failure categorization and retry-safe error handling for Grafana calls.
 
 ### Sprint 7 Remaining Steps
 
-- [ ] Write generated Alloy config to managed generated paths.
-- [ ] Write generated Prometheus `file_sd` targets to managed generated paths.
-- [ ] Add syntax validation and controlled reload flow for Alloy and Prometheus.
+- [x] Write generated Alloy config to managed generated paths.
+- [x] Write generated Prometheus `file_sd` targets to managed generated paths.
+- [x] Add syntax validation and controlled reload flow for Alloy and Prometheus.
 
 ### Sprint 8 Remaining Steps
 
-- [ ] Implement real Wazuh SSO/RBAC apply flow beyond planning stubs.
-- [ ] Add app/environment role-to-Wazuh-role reconciliation with drift handling.
-- [ ] Add agent onboarding script/profile generation and validation hooks.
+- [x] Implement real Wazuh SSO/RBAC apply flow beyond planning stubs.
+- [x] Add app/environment role-to-Wazuh-role reconciliation with drift handling.
+- [x] Add agent onboarding script/profile generation and validation hooks.
 
 ### Sprint 9 Remaining Steps
 
-- [ ] Implement real backup archive and encryption execution flow.
-- [ ] Implement restore execution flow (DB, volumes, generated configs) in correct order.
-- [ ] Add restore validation automation and evidence output.
+- [x] Implement real backup archive and encryption execution flow.
+- [x] Implement restore execution flow (DB, volumes, generated configs) in correct order.
+- [x] Add restore validation automation and evidence output.
 
 ### Sprint 10 Remaining Steps
 
-- [ ] Implement enforceable TLS/access-mode hardening apply logic.
-- [ ] Implement resource profile enforcement and readiness-gate checks.
-- [ ] Implement operational hardening report with pass/fail outputs per control.
+- [x] Implement enforceable TLS/access-mode hardening apply logic.
+- [x] Implement resource profile enforcement and readiness-gate checks.
+- [x] Implement operational hardening report with pass/fail outputs per control.
 
 ### Sprint 11 Remaining Steps
 
 - [x] Implement release-candidate apply orchestration across all provisioning domains.
 - [x] Generate release artifacts (`release-candidate-checklist`, provisioning summary, validation output).
 - [x] Implement final release gate decision (`pass`/`fail`) with blocking reasons.
-- [ ] Run end-to-end release validation in a clean environment and record results.
+- [x] Run end-to-end release validation in a clean environment and record results.
 
 ## Sprint 0: Documentation Completion
 

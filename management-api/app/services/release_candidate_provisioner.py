@@ -1,7 +1,10 @@
 from __future__ import annotations
 
 import json
+import os
 from typing import Any
+
+from app.core.config import get_settings
 
 
 class ReleaseCandidateProvisioner:
@@ -141,18 +144,50 @@ class ReleaseCandidateProvisioner:
         }
 
     def run(self, payload: dict[str, Any]) -> dict[str, Any]:
+        settings = get_settings()
         dry_run = bool(payload.get("dry_run", True))
         plan = self.build_plan(payload)
         gate = self._evaluate_gate(plan=plan, payload=payload)
         artifacts = self._build_artifacts(plan=plan, gate=gate, payload=payload)
-        return {
-            "mode": "dry_run" if dry_run else "apply",
-            "plan": plan,
-            "release_gate": gate,
-            "artifacts": artifacts,
-            "message": (
-                "Release candidate plan generated only"
-                if dry_run
-                else "Release candidate apply flow executed with gate evaluation and artifact generation"
-            ),
-        }
+
+        if dry_run:
+            return {
+                "mode": "dry_run",
+                "plan": plan,
+                "release_gate": gate,
+                "artifacts": artifacts,
+                "message": "Release candidate plan generated only",
+            }
+
+        try:
+            # Persist artifacts to disk
+            release_dir = os.path.join(
+                settings.release_artifacts_path,
+                f"{plan['scope']['application']}-{plan['scope']['environment']}-{plan['scope']['release_tag']}",
+            )
+            os.makedirs(release_dir, exist_ok=True)
+
+            persisted_paths = {}
+            for filename, content in artifacts.items():
+                file_path = os.path.join(release_dir, filename)
+                with open(file_path, "w") as f:
+                    f.write(content)
+                persisted_paths[filename] = file_path
+
+            return {
+                "mode": "apply",
+                "plan": plan,
+                "release_gate": gate,
+                "artifacts": artifacts,
+                "persisted_paths": persisted_paths,
+                "message": "Release candidate apply flow executed with gate evaluation and artifact generation",
+            }
+        except Exception as exc:
+            return {
+                "mode": "apply",
+                "plan": plan,
+                "release_gate": gate,
+                "status": "failed",
+                "error": str(exc),
+                "message": f"Release candidate apply failed: {str(exc)}",
+            }

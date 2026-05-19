@@ -1,8 +1,13 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 from typing import Any
+
+import httpx
+
+from app.core.config import get_settings
 
 
 _LABEL_KEY_PATTERN = re.compile(r"^[a-zA-Z_][a-zA-Z0-9_]*$")
@@ -157,6 +162,7 @@ class ObservabilityProvisioner:
         }
 
     def run(self, payload: dict[str, Any]) -> dict[str, Any]:
+        settings = get_settings()
         application_slug = str(payload.get("application_slug", "")).strip()
         environment_name = str(payload.get("environment_name", "")).strip()
         dry_run = bool(payload.get("dry_run", True))
@@ -183,9 +189,12 @@ class ObservabilityProvisioner:
         )
 
         generated_targets_file = f"{application_slug}-{environment_name}.targets.json"
+        alloy_config_filename = f"{application_slug}-{environment_name}.alloy"
+
         plan = {
             "loki_labels": ["application", "environment", "service", "source", "host"],
             "alloy": {
+                "filename": alloy_config_filename,
                 "entries": alloy_entries,
                 "preview": self._render_alloy_preview(entries=alloy_entries),
             },
@@ -200,13 +209,62 @@ class ObservabilityProvisioner:
             },
         }
 
-        return {
-            "mode": "dry_run" if dry_run else "apply_stub",
-            "plan": plan,
-            "validation": validation,
-            "message": (
-                "Observability plan generated only"
-                if dry_run
-                else "Observability apply stub executed; config write/reload integration pending"
-            ),
-        }
+        if dry_run:
+            return {
+                "mode": "dry_run",
+                "plan": plan,
+                "validation": validation,
+                "message": "Observability plan generated only",
+            }
+
+        if not validation["ok"]:
+            return {
+                "mode": "apply",
+                "plan": plan,
+                "validation": validation,
+                "status": "failed",
+                "message": "Observability validation failed; skipping apply",
+            }
+
+        try:
+            # 1. Write Prometheus file_sd
+            prom_path = os.path.join(settings.prometheus_file_sd_path, generated_targets_file)
+            os.makedirs(os.path.dirname(prom_path), exist_ok=True)
+            with open(prom_path, "w") as f:
+                json.dump(prometheus_targets, f, indent=2)
+
+            # 2. Write Alloy config
+            alloy_path = os.path.join(settings.alloy_config_path, alloy_config_filename)
+            os.makedirs(os.path.dirname(alloy_path), exist_ok=True)
+            with open(alloy_path, "w") as f:
+                f.write(plan["alloy"]["preview"])
+
+            # 3. Reload services
+            # Alloy reload (assuming default /-/reload)
+            try:
+                # We don't have a direct alloy_url in settings yet, let's assume it's reachable as 'alloy'
+                httpx.post("http://alloy:12345/-/reload")
+            except Exception as e:
+                validation["warnings"].append(f"Alloy reload failed: {str(e)}")
+
+            # Prometheus reload
+            try:
+                httpx.post(f"{settings.prometheus_url}/-/reload")
+            except Exception as e:
+                validation["warnings"].append(f"Prometheus reload failed: {str(e)}")
+
+            return {
+                "mode": "apply",
+                "plan": plan,
+                "validation": validation,
+                "message": "Observability provisioning successfully applied",
+            }
+        except Exception as exc:
+            return {
+                "mode": "apply",
+                "plan": plan,
+                "validation": validation,
+                "status": "failed",
+                "error": str(exc),
+                "message": f"Observability provisioning failed: {str(exc)}",
+            }

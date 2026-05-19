@@ -18,6 +18,19 @@ class Settings(BaseSettings):
     keycloak_audience: str = "management-api"
     keycloak_algorithms: str = "RS256"
 
+    grafana_url: str = "http://grafana:3000"
+    grafana_admin_user: str = "admin"
+    grafana_admin_password: str = "change-me"
+
+    prometheus_url: str = "http://prometheus:9090"
+    loki_url: str = "http://loki:3100"
+    wazuh_url: str = "https://wazuh-dashboard:5601"
+
+    alloy_config_path: str = "/etc/alloy/generated"
+    prometheus_file_sd_path: str = "/etc/prometheus/file_sd"
+    release_artifacts_path: str = "/app/releases"
+    backups_path: str = "/app/backups"
+
     @property
     def sqlalchemy_database_url(self) -> str:
         return self.management_database_url
